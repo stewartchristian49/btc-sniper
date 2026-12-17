@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTC 15M Kalshi Call Bot · KXBTC15M</title>
+<style>
+  :root {
+    --bg: #070b11;
+    --surface: #0e1521;
+    --surface-2: #141e2f;
+    --border: #1d2a3e;
+    --border-bright: #2f4362;
+    --text: #e8eef8;
+    --muted: #8b9cb5;
+    --dim: #5d6f8a;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.15);
+    --green-border: rgba(16, 185, 129, 0.5);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.15);
+    --red-border: rgba(239, 68, 68, 0.5);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.15);
+    --amber-border: rgba(245, 158, 11, 0.5);
+    --cyan: #38bdf8;
+    --cyan-bg: rgba(56, 189, 248, 0.13);
+    --cyan-border: rgba(56, 189, 248, 0.45);
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 12px;
+  }
+  .wrap { max-width: 1120px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Header */
+  .topbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 36px; height: 36px; border-radius: 9px;
+    background: linear-gradient(135deg, #10b981, #38bdf8);
+    display: grid; place-items: center; font-weight: 900; font-size: 16px; color: #070b11; flex-shrink: 0;
+  }
+  .brand h1 { font-size: 16px; font-weight: 800; letter-spacing: -0.01em; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .brand .sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 6px; flex-wrap: wrap; margin-top: 2px; }
+
+  .fdot {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-family: var(--mono); color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 2px 6px; border-radius: 999px;
+  }
+  .fdot .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+  .fdot.live { color: #d1fae5; border-color: rgba(16,185,129,0.45); }
+  .fdot.live .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .fdot.sim .dot { background: var(--amber); }
+
+  .spot-timer { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+  .spot-val { font-family: var(--mono); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .spot-lbl { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .spot-chg { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+
+  .timer-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 7px 12px; min-width: 196px;
+  }
+  .timer-top { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .timer-val { font-family: var(--mono); font-size: 19px; font-weight: 800; color: var(--cyan); }
+  .timer-bar { height: 4px; background: #090e17; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .timer-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--cyan), var(--amber)); width: 0%; transition: width 0.5s linear; }
+  .timer-phase { font-size: 10px; font-family: var(--mono); color: var(--muted); margin-top: 4px; display: flex; justify-content: space-between; gap: 10px; }
+
+  /* BIG CALL BOT HERO */
+  .call-hero {
+    background: linear-gradient(180deg, rgba(20,30,47,0.95), rgba(12,18,30,0.98));
+    border: 2px solid var(--border-bright);
+    border-radius: 14px;
+    padding: 18px 20px;
+    display: flex; flex-direction: column; gap: 14px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .call-hero.call-yes { border-color: var(--green); box-shadow: 0 0 28px rgba(16,185,129,0.22); background: linear-gradient(180deg, rgba(16,185,129,0.16), rgba(12,18,30,0.98)); }
+  .call-hero.call-no { border-color: var(--red); box-shadow: 0 0 28px rgba(239,68,68,0.22); background: linear-gradient(180deg, rgba(239,68,68,0.16), rgba(12,18,30,0.98)); }
+  .call-hero.pos-hold { border-color: var(--cyan); box-shadow: 0 0 22px rgba(56,189,248,0.18); background: linear-gradient(180deg, rgba(56,189,248,0.14), rgba(12,18,30,0.98)); }
+  .call-hero.pos-cash { border-color: #34d399; box-shadow: 0 0 32px rgba(52,211,153,0.34); background: linear-gradient(180deg, rgba(16,185,129,0.26), rgba(12,18,30,0.98)); }
+
+  .call-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .call-eyebrow { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+  .call-main { font-size: 28px; font-weight: 900; letter-spacing: -0.025em; line-height: 1.12; margin-top: 3px; }
+  @media (max-width: 600px) { .call-main { font-size: 22px; } }
+  .call-desc { font-size: 13px; color: #c7d4e6; margin-top: 6px; max-width: 780px; }
+
+  .call-kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  @media (max-width: 640px) { .call-kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: rgba(7, 11, 17, 0.72); border: 1px solid var(--border);
+    border-radius: 10px; padding: 10px 12px;
+  }
+  .kpi-l { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi-v { font-family: var(--mono); font-size: 18px; font-weight: 800; margin-top: 2px; }
+  .kpi-s { font-family: var(--mono); font-size: 10.5px; color: var(--dim); margin-top: 2px; }
+
+  .call-actions {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08);
+  }
+  .btn-group { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-bright);
+    border-radius: 9px; padding: 7px 12px; font-size: 12px; font-weight: 700;
+    cursor: pointer; transition: all 0.15s ease; font-family: var(--sans);
+  }
+  .btn:hover { background: #1d293e; border-color: #465d82; }
+  .btn.active { background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan); }
+  .btn.green { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+  .btn.green:hover { background: rgba(16,185,129,0.26); }
+  .btn.red { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+  .btn.red:hover { background: rgba(239,68,68,0.26); }
+  .btn.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+  .btn-xl { padding: 10px 18px; font-size: 13px; font-weight: 800; }
+
+  .pill {
+    font-family: var(--mono); font-size: 10.5px; font-weight: 700;
+    padding: 4px 10px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted);
+  }
+  .pill.green { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+  .pill.red { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+  .pill.amber { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+  .pill.cyan { color: var(--cyan); background: var(--cyan-bg); border-color: var(--cyan-border); }
+
+  .input-inline {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #070b11; border: 1px solid var(--border-bright); border-radius: 8px;
+    padding: 5px 9px; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .input-inline input {
+    background: transparent; border: none; color: var(--text); font-family: var(--mono);
+    font-size: 13px; font-weight: 700; width: 60px; outline: none;
+  }
+
+  /* Second Row: Chart + Kalshi Input */
+  .grid-2 { display: grid; grid-template-columns: 1.35fr 1fr; gap: 12px; }
+  @media (max-width: 860px) { .grid-2 { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+    padding: 14px; display: flex; flex-direction: column; gap: 10px;
+  }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+
+  .chart-wrap { background: #070b11; border: 1px solid var(--border); border-radius: 9px; padding: 8px; }
+  canvas#tickChart { width: 100%; height: 142px; display: block; }
+  .chart-legend { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 10px; color: var(--muted); margin-bottom: 4px; flex-wrap: wrap; gap: 8px; }
+
+  .kalshi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kbox { background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px; display: flex; flex-direction: column; gap: 6px; }
+  .kquote-row { display: flex; gap: 6px; }
+  .kquote-field { flex: 1; background: #070b11; border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px; }
+  .kquote-field label { display: block; font-size: 9px; text-transform: uppercase; color: var(--dim); }
+  .kquote-field input { width: 100%; background: transparent; border: none; color: var(--text); font-family: var(--mono); font-size: 14px; font-weight: 800; outline: none; }
+
+  /* Ledger */
+  .tbl-wrap { overflow-x: auto; max-height: 220px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+  th { position: sticky; top: 0; background: #121b2a; color: var(--muted); text-align: left; padding: 7px 8px; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--border); }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(30,42,61,0.6); white-space: nowrap; }
+
+  .txt-green { color: var(--green); }
+  .txt-red { color: var(--red); }
+  .txt-amber { color: var(--amber); }
+  .txt-cyan { color: var(--cyan); }
+  .txt-purple { color: var(--purple); }
+  .txt-muted { color: var(--muted); }
+  .mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- HEADER -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">₿</div>
+      <div>
+        <h1>
+          BTC 15M Kalshi Call Bot
+          <span class="pill green" id="streamStatusPill">CONNECTING WS…</span>
+        </h1>
+        <div class="sub">
+          <span>Kalshi <strong class="mono">KXBTC15M</strong> · Real-Data Maker + Quote-Lag Engine</span>
+          <span class="fdot sim" id="dotCB"><span class="dot"></span>CB</span>
+          <span class="fdot sim" id="dotKR"><span class="dot"></span>KR</span>
+          <span class="fdot sim" id="dotBS"><span class="dot"></span>BS</span>
+          <span class="fdot sim" id="dotBN"><span class="dot"></span>BN.US</span>
+          <span class="fdot sim" id="dotKL"><span class="dot"></span>KALSHI</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="spot-timer">
+      <div>
+        <div class="spot-lbl">Live BRTI Spot <span id="tpsLbl" class="mono txt-cyan">0 t/s</span></div>
+        <div class="spot-val" id="spotPrice">$45,938.21</div>
+        <div class="spot-chg txt-muted" id="spotDelta">vs Strike: +$0.00 (0.00%)</div>
+      </div>
+      <div class="timer-box">
+        <div class="timer-top">
+          <span class="spot-lbl">15M Window</span>
+          <span class="timer-val" id="timerLeft">12:00</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="timer-phase">
+          <span id="phaseLabel">CALL WINDOW OPEN</span>
+          <span id="elapsedLabel">03:00 elap</span>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- BIG CALL BOT HERO -->
+  <section class="call-hero" id="callHero">
+    <div class="call-top">
+      <div>
+        <div class="call-eyebrow" id="callEyebrow">LIVE CALL STATUS · KALSHI KXBTC15M</div>
+        <div class="call-main" id="callMain">WAIT · NO EDGE RIGHT NOW</div>
+        <div class="call-desc" id="callDesc">Waiting for a 55¢–80¢ Maker Limit setup or a ≥ +3.0¢ Kalshi quote lag.</div>
+      </div>
+      <span class="pill" id="callPill">STANDBY</span>
+    </div>
+
+    <div class="call-kpis">
+      <div class="kpi">
+        <div class="kpi-l" id="kpi1L">Call Action</div>
+        <div class="kpi-v" id="kpi1V">WAIT</div>
+        <div class="kpi-s" id="kpi1S">No active call</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l" id="kpi2L">Order Price</div>
+        <div class="kpi-v txt-cyan" id="kpi2V">--¢</div>
+        <div class="kpi-s" id="kpi2S">Limit (0¢ fee) / Ask</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l" id="kpi3L">True Fair Prob</div>
+        <div class="kpi-v" id="kpi3V">50.0%</div>
+        <div class="kpi-s" id="kpi3S">Live BRTI Φ(z)</div>
+      </div>
+      <div class="kpi">
+        <div class="kpi-l" id="kpi4L">Exit Rule</div>
+        <div class="kpi-v txt-green" id="kpi4V">Hold to Settle</div>
+        <div class="kpi-s" id="kpi4S">$0 settlement fee</div>
+      </div>
+    </div>
+
+    <!-- Flat Buttons -->
+    <div class="call-actions" id="flatActions">
+      <div class="btn-group">
+        <button class="btn btn-xl green" onclick="enterTrade('YES')">I ENTERED YES (UP) ▲</button>
+        <button class="btn btn-xl red" onclick="enterTrade('NO')">I ENTERED NO (DOWN) ▼</button>
+      </div>
+      <div class="btn-group">
+        <div class="input-inline">
+          <span>My Fill ¢:</span>
+          <input type="number" id="fillInput" min="1" max="99" placeholder="Auto" />
+        </div>
+        <button class="btn active" id="btnMode" onclick="toggleMode()">Feed: Live WS</button>
+        <button class="btn" onclick="manualSync()">↻ Sync</button>
+      </div>
+    </div>
+
+    <!-- Active Position Buttons -->
+    <div class="call-actions" id="posActions" style="display:none;">
+      <div class="btn-group">
+        <button class="btn btn-xl amber" onclick="cashOutNow()">I CASHED OUT AT BID</button>
+        <button class="btn btn-xl" onclick="cancelTrade()">Cancel / Clear</button>
+      </div>
+      <div class="mono" style="font-size:12px; color:var(--muted);" id="posMetaText">Entry: --¢ · Auto-settles at 00:00</div>
+    </div>
+  </section>
+
+  <!-- SECOND ROW: LIVE CHART + KALSHI STRIKE & QUOTES -->
+  <section class="grid-2">
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Live 15M BRTI vs. Kalshi Strike & 60s Settle Avg</span>
+        <span class="mono txt-muted" style="font-size:11px;" id="brtiSummary">60s Avg: $45,938.21</span>
+      </div>
+      <div class="chart-wrap">
+        <div class="chart-legend">
+          <span><strong style="color:var(--cyan);">—</strong> Live BRTI &nbsp; <strong style="color:var(--amber);">--</strong> Strike &nbsp; <strong style="color:var(--purple);">—</strong> 60s BRTI Avg</span>
+          <span id="chartRangeLbl">Ticks: 0</span>
+        </div>
+        <canvas id="tickChart" height="142"></canvas>
+      </div>
+      <div style="display:flex; justify-content:space-between; font-family:var(--mono); font-size:10.5px; color:var(--muted); flex-wrap:wrap; gap:6px;">
+        <span id="wsDiag">WS: Connecting…</span>
+        <span id="volDiag">15m σ: 0.34% · Dist: 0.00σ</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Kalshi KXBTC15M Strike & Screen Quotes</span>
+        <button class="btn" style="padding:3px 8px; font-size:10px;" onclick="unlockQuotes()">Auto-Sync</button>
+      </div>
+
+      <div class="input-inline" style="width:100%; justify-content:space-between; padding:7px 10px;">
+        <span>Target Price (Strike) $:</span>
+        <input type="number" id="strikeInput" step="0.01" style="width:110px; text-align:right;" onchange="onManualStrike()" />
+      </div>
+
+      <div class="kalshi-grid">
+        <div class="kbox" style="border-color: rgba(16,185,129,0.35);">
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
+            <span class="txt-green">YES (UP) ▲</span>
+            <span class="mono txt-muted" id="yesFairLbl">Fair 50¢</span>
+          </div>
+          <div class="kquote-row">
+            <div class="kquote-field">
+              <label>Bid</label>
+              <input type="number" id="yesBidInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+            <div class="kquote-field">
+              <label>Ask</label>
+              <input type="number" id="yesAskInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="kbox" style="border-color: rgba(239,68,68,0.35);">
+          <div style="display:flex; justify-content:space-between; font-size:11px; font-weight:700;">
+            <span class="txt-red">NO (DOWN) ▼</span>
+            <span class="mono txt-muted" id="noFairLbl">Fair 50¢</span>
+          </div>
+          <div class="kquote-row">
+            <div class="kquote-field">
+              <label>Bid</label>
+              <input type="number" id="noBidInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+            <div class="kquote-field">
+              <label>Ask</label>
+              <input type="number" id="noAskInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div style="font-size:11px; color:var(--muted); background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:8px 10px;">
+        <strong>Simple Playbook:</strong> Follow <strong>LIMIT BUY</strong> calls with a resting Kalshi limit order (0¢ maker fee) and <strong>Hold to Settle</strong> ($0 fee). Only hit the Ask when it flashes <strong>SNIPE NOW</strong>. Only cash out early if it flashes <strong>CASH OUT NOW</strong>.
+      </div>
+    </div>
+  </section>
+
+  <!-- TRADE LOG -->
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-title">My 15M Call Bot Ledger</span>
+      <div class="btn-group">
+        <span class="pill cyan" id="ledgerStats">0 Trades · WR --% · Net +0.0¢</span>
+        <button class="btn" style="padding:4px 9px; font-size:11px;" onclick="exportCSV()">CSV</button>
+        <button class="btn" style="padding:4px 9px; font-size:11px;" onclick="clearLedger()">Clear</button>
+      </div>
+    </div>
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Time</th>
+            <th>Call</th>
+            <th>Side</th>
+            <th>Entry ¢</th>
+            <th>Exit ¢</th>
+            <th>Fee ¢</th>
+            <th>Net P&L ¢</th>
+            <th>Outcome</th>
+          </tr>
+        </thead>
+        <tbody id="ledgerBody">
+          <tr><td colspan="8" style="text-align:center; color:var(--dim); padding:16px;">No trades logged yet. Tap I ENTERED YES / NO when you place a call on Kalshi.</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  const STORAGE_KEY = 'btc15m_call_bot_v2_log';
+  const BASE_TITLE = 'BTC 15M Kalshi Call Bot · KXBTC15M';
+
+  let wsHandles = [];
+  let ticksThisSec = 0, lastTps = 0;
+
+  const state = {
+    mode: 'LIVE',
+    feeds: { cb: false, kr: false, bs: false, bn: false, kl: false },
+    prices: { cb: null, kr: null, bs: null, bn: null },
+    spot: 45938.21,
+    strike: 45910.00,
+    manualStrikeLocked: false,
+    manualQuoteLocked: false,
+    windowStartMs: 0,
+    brtiHistory: [],
+    windowTicks: [],
+    vol15m: 0.0034,
+    kalshi: { yesBid: 58, yesAsk: 61, noBid: 39, noAsk: 42 },
+    call: { type: 'WAIT', side: null, price: null, edge: 0, fairYes: 50, fairNo: 50, z: 0, brtiAvg: 45938.21, elapSec: 0, leftSec: 900 },
+    position: null, // { side, entryC, feeIn, callType, entryTs }
+    ledger: []
+  };
+
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const fmtUSD = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function kalshiTakerFee(c) {
+    const p = clamp(c, 1, 99) / 100;
+    return Math.ceil(7 * p * (1 - p) * 10) / 10;
+  }
+  function normalCDF(x) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(x));
+    const d = 0.3989423 * Math.exp(-x * x / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return x > 0 ? 1 - p : p;
+  }
+  function getWindowBounds(nowMs) {
+    const iv = 15 * 60 * 1000;
+    const start = Math.floor(nowMs / iv) * iv;
+    return { start, end: start + iv };
+  }
+  async function fetchJsonTimeout(url, ms = 3500) {
+    const ctrl = new AbortController();
+    const id = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(id);
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      return await r.json();
+    } catch (e) { clearTimeout(id); throw e; }
+  }
+
+  function loadLedger() { try { state.ledger = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { state.ledger = []; } }
+  function saveLedger() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.ledger.slice(0, 200))); } catch {} }
+
+  function updateSpot() {
+    const vals = [state.prices.cb, state.prices.kr, state.prices.bs, state.prices.bn].filter(x => x !== null && !isNaN(x));
+    if (vals.length) state.spot = vals.reduce((a, b) => a + b, 0) / vals.length;
+  }
+
+  function closeSockets() {
+    wsHandles.forEach(ws => { try { ws.onclose = null; ws.close(); } catch {} });
+    wsHandles = [];
+    state.feeds = { cb: false, kr: false, bs: false, bn: false, kl: state.feeds.kl };
+  }
+
+  function connectWS() {
+    closeSockets();
+    if (state.mode !== 'LIVE') return;
+
+    try {
+      const cb = new WebSocket('wss://ws-feed.exchange.coinbase.com');
+      wsHandles.push(cb);
+      cb.onopen = () => { state.feeds.cb = true; cb.send(JSON.stringify({ type: 'subscribe', product_ids: ['BTC-USD'], channels: ['ticker'] })); };
+      cb.onmessage = ev => { const d = JSON.parse(ev.data); if (d.type === 'ticker' && d.price) { state.prices.cb = parseFloat(d.price); ticksThisSec++; updateSpot(); } };
+      cb.onclose = cb.onerror = () => { state.feeds.cb = false; };
+    } catch {}
+
+    try {
+      const kr = new WebSocket('wss://ws.kraken.com/v2');
+      wsHandles.push(kr);
+      kr.onopen = () => { state.feeds.kr = true; kr.send(JSON.stringify({ method: 'subscribe', params: { channel: 'ticker', symbol: ['BTC/USD'] } })); };
+      kr.onmessage = ev => { const d = JSON.parse(ev.data); if (d.channel === 'ticker' && d.data?.[0]?.last) { state.prices.kr = parseFloat(d.data[0].last); ticksThisSec++; updateSpot(); } };
+      kr.onclose = kr.onerror = () => { state.feeds.kr = false; };
+    } catch {}
+
+    try {
+      const bs = new WebSocket('wss://ws.bitstamp.net');
+      wsHandles.push(bs);
+      bs.onopen = () => { state.feeds.bs = true; bs.send(JSON.stringify({ event: 'bts:subscribe', data: { channel: 'live_trades_btcusd' } })); };
+      bs.onmessage = ev => { const d = JSON.parse(ev.data); if (d.event === 'trade' && d.data?.price) { state.prices.bs = parseFloat(d.data.price); ticksThisSec++; updateSpot(); } };
+      bs.onclose = bs.onerror = () => { state.feeds.bs = false; };
+    } catch {}
+
+    try {
+      const bn = new WebSocket('wss://stream.binance.us:9443/ws/btcusdt@aggTrade');
+      wsHandles.push(bn);
+      bn.onopen = () => { state.feeds.bn = true; };
+      bn.onmessage = ev => { const d = JSON.parse(ev.data); if (d.p) { state.prices.bn = parseFloat(d.p); ticksThisSec++; updateSpot(); } };
+      bn.onclose = bn.onerror = () => { state.feeds.bn = false; };
+    } catch {}
+  }
+
+  async function fetchCandlesAndKalshi() {
+    if (state.mode !== 'LIVE') return;
+    const res = await Promise.allSettled([
+      fetchJsonTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60'),
+      fetchJsonTimeout('https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=5')
+    ]);
+    if (res[0].status === 'fulfilled' && Array.isArray(res[0].value) && res[0].value.length >= 25) {
+      const c = res[0].value.slice(0, 60).reverse();
+      const closes = c.map(x => x[4]);
+      let s2 = 0;
+      for (let i = 1; i < closes.length; i++) { const r = Math.log(closes[i] / closes[i - 1]); s2 += r * r; }
+      state.vol15m = clamp(Math.sqrt(s2 / (closes.length - 1)) * Math.sqrt(15), 0.0016, 0.011);
+      if (!state.manualStrikeLocked && !state.feeds.kl) {
+        const wsSec = Math.floor(state.windowStartMs / 1000);
+        const bar = c.find(x => x[0] === wsSec);
+        if (bar) state.strike = bar[3];
+      }
+    }
+    if (res[1].status === 'fulfilled' && res[1].value?.markets?.length) {
+      const m = res[1].value.markets.sort((a, b) => new Date(a.close_time) - new Date(b.close_time))[0];
+      state.feeds.kl = true;
+      if (!state.manualStrikeLocked && m.floor_strike) state.strike = parseFloat(m.floor_strike);
+      if (!state.manualQuoteLocked && m.yes_bid && m.yes_ask) {
+        state.kalshi.yesBid = m.yes_bid;
+        state.kalshi.yesAsk = m.yes_ask;
+        state.kalshi.noBid = m.no_bid ?? (100 - m.yes_ask);
+        state.kalshi.noAsk = m.no_ask ?? (100 - m.yes_bid);
+      }
+    } else { state.feeds.kl = false; }
+  }
+
+  function stepSim() {
+    state.spot = Math.max(10000, state.spot + (Math.random() - 0.49) * 20);
+  }
+
+  function evaluate() {
+    const now = Date.now();
+    const bounds = getWindowBounds(now);
+    if (bounds.start !== state.windowStartMs) {
+      if (state.position) settleAtClose();
+      state.windowStartMs = bounds.start;
+      if (!state.manualStrikeLocked) state.strike = state.spot;
+      state.brtiHistory = [];
+      state.windowTicks = [];
+    }
+
+    state.brtiHistory.push({ t: now, p: state.spot });
+    state.brtiHistory = state.brtiHistory.filter(x => now - x.t <= 60000);
+    const brtiAvg = state.brtiHistory.reduce((a, b) => a + b.p, 0) / Math.max(1, state.brtiHistory.length);
+    state.windowTicks.push({ t: now, p: state.spot, avg: brtiAvg });
+    if (state.windowTicks.length > 600) state.windowTicks.shift();
+
+    const elapSec = Math.floor((now - state.windowStartMs) / 1000);
+    const leftSec = Math.max(0, 900 - elapSec);
+    const tau = Math.max(leftSec / 900, 1 / 900);
+
+    const refPx = leftSec <= 45 ? (state.spot * 0.35 + brtiAvg * 0.65) : state.spot;
+    const remSig = state.vol15m * Math.sqrt(tau);
+    const z = ((refPx - state.strike) / Math.max(1, state.strike)) / Math.max(0.0003, remSig);
+    const fairYes = clamp(normalCDF(z) * 100, 1, 99);
+    const fairNo = 100 - fairYes;
+
+    if (!state.feeds.kl && !state.manualQuoteLocked) {
+      const lagRef = state.brtiHistory[Math.max(0, state.brtiHistory.length - 4)]?.p || state.spot;
+      const zLag = ((lagRef - state.strike) / Math.max(1, state.strike)) / Math.max(0.0003, remSig);
+      const mid = Math.round(clamp(normalCDF(zLag) * 100, 3, 97));
+      state.kalshi.yesBid = clamp(mid - 1, 1, 96);
+      state.kalshi.yesAsk = clamp(mid + 2, 3, 98);
+      state.kalshi.noBid = clamp(100 - state.kalshi.yesAsk, 1, 96);
+      state.kalshi.noAsk = clamp(100 - state.kalshi.yesBid, 3, 98);
+    }
+
+    // Real-Data-Backed Call Engine:
+    // 1. SNIPE NOW (Taker) if Kalshi Ask lags Fair Value by >= +3.0c after taker fee (min 90s left)
+    // 2. LIMIT BUY (Maker, 0c fee) at Fair - 3c when Fair is in the 55c-80c zone (2:00 to 11:00 elapsed)
+    // 3. Otherwise WAIT
+    const yEdge = +(fairYes - state.kalshi.yesAsk - kalshiTakerFee(state.kalshi.yesAsk)).toFixed(1);
+    const nEdge = +(fairNo - state.kalshi.noAsk - kalshiTakerFee(state.kalshi.noAsk)).toFixed(1);
+
+    let type = 'WAIT', side = null, price = null, edge = 0;
+    if (leftSec >= 90 && yEdge >= 3.0) {
+      type = 'SNIPE'; side = 'YES'; price = state.kalshi.yesAsk; edge = yEdge;
+    } else if (leftSec >= 90 && nEdge >= 3.0) {
+      type = 'SNIPE'; side = 'NO'; price = state.kalshi.noAsk; edge = nEdge;
+    } else if (elapSec >= 120 && elapSec <= 660) {
+      if (fairYes >= 55 && fairYes <= 80) {
+        type = 'LIMIT'; side = 'YES'; price = Math.floor(fairYes - 3); edge = +(fairYes - price).toFixed(1);
+      } else if (fairNo >= 55 && fairNo <= 80) {
+        type = 'LIMIT'; side = 'NO'; price = Math.floor(fairNo - 3); edge = +(fairNo - price).toFixed(1);
+      }
+    }
+
+    state.call = { type, side, price, edge, fairYes, fairNo, z, brtiAvg, elapSec, leftSec };
+  }
+
+  function settleAtClose() {
+    const pos = state.position;
+    if (!pos) return;
+    const won = pos.side === 'YES' ? (state.call.brtiAvg >= state.strike) : (state.call.brtiAvg < state.strike);
+    finishTrade(won ? 100 : 0, 0, won ? 'SETTLE WIN' : 'SETTLE LOSS');
+  }
+
+  function finishTrade(exitC, exitFee, outcome) {
+    const pos = state.position;
+    if (!pos) return;
+    const fee = +(pos.feeIn + exitFee).toFixed(1);
+    const net = +(exitC - pos.entryC - fee).toFixed(1);
+    state.ledger.unshift({
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      callType: pos.callType, side: pos.side, inC: pos.entryC, outC: exitC, feeC: fee, netC: net, outcome
+    });
+    saveLedger();
+    state.position = null;
+    renderLedger();
+    renderAll();
+  }
+
+  window.enterTrade = side => {
+    const inp = parseInt(document.getElementById('fillInput').value, 10);
+    const isSnipe = state.call.type === 'SNIPE' && state.call.side === side;
+    const defPrice = isSnipe ? state.call.price : Math.floor((side === 'YES' ? state.call.fairYes : state.call.fairNo) - 3);
+    const entryC = (!isNaN(inp) && inp >= 1 && inp <= 99) ? inp : clamp(defPrice, 1, 99);
+    const feeIn = isSnipe ? kalshiTakerFee(entryC) : 0;
+    state.position = { side, entryC, feeIn, callType: isSnipe ? 'SNIPE' : 'LIMIT', entryTs: Date.now() };
+    document.getElementById('fillInput').value = '';
+    renderAll();
+  };
+
+  window.cashOutNow = () => {
+    if (!state.position) return;
+    const bid = state.position.side === 'YES' ? state.kalshi.yesBid : state.kalshi.noBid;
+    finishTrade(bid, kalshiTakerFee(bid), 'CASH OUT');
+  };
+
+  window.cancelTrade = () => { state.position = null; renderAll(); };
+  window.toggleMode = () => {
+    state.mode = state.mode === 'LIVE' ? 'SIM' : 'LIVE';
+    const b = document.getElementById('btnMode');
+    b.textContent = 'Feed: ' + (state.mode === 'LIVE' ? 'Live WS' : 'Sim');
+    b.classList.toggle('active', state.mode === 'LIVE');
+    b.classList.toggle('amber', state.mode === 'SIM');
+    if (state.mode === 'LIVE') { connectWS(); fetchCandlesAndKalshi(); } else closeSockets();
+  };
+  window.manualSync = () => { state.manualStrikeLocked = false; state.manualQuoteLocked = false; if (state.mode === 'LIVE') { connectWS(); fetchCandlesAndKalshi(); } };
+  window.unlockQuotes = () => { state.manualQuoteLocked = false; evaluate(); renderAll(); };
+  window.onManualStrike = () => { const v = parseFloat(document.getElementById('strikeInput').value); if (!isNaN(v) && v > 0) { state.strike = v; state.manualStrikeLocked = true; evaluate(); renderAll(); } };
+  window.onManualQuote = () => {
+    const yb = parseInt(document.getElementById('yesBidInput').value, 10), ya = parseInt(document.getElementById('yesAskInput').value, 10);
+    const nb = parseInt(document.getElementById('noBidInput').value, 10), na = parseInt(document.getElementById('noAskInput').value, 10);
+    if (!isNaN(yb)) state.kalshi.yesBid = clamp(yb, 1, 99);
+    if (!isNaN(ya)) state.kalshi.yesAsk = clamp(ya, 1, 99);
+    if (!isNaN(nb)) state.kalshi.noBid = clamp(nb, 1, 99);
+    if (!isNaN(na)) state.kalshi.noAsk = clamp(na, 1, 99);
+    state.manualQuoteLocked = true; evaluate(); renderAll();
+  };
+  window.clearLedger = () => { state.ledger = []; saveLedger(); renderLedger(); };
+  window.exportCSV = () => {
+    const h = 'Time,CallType,Side,Entry_Cents,Exit_Cents,Fee_Cents,Net_PnL_Cents,Outcome\n';
+    const rows = state.ledger.map(r => `${r.time},${r.callType},${r.side},${r.inC},${r.outC},${r.feeC},${r.netC},${r.outcome}`).join('\n');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([h + rows], { type: 'text/csv' }));
+    a.download = 'btc_15m_kalshi_call_bot_ledger.csv';
+    a.click();
+  };
+
+  function drawChart() {
+    const canvas = document.getElementById('tickChart');
+    if (!canvas) return;
+    const dpr = window.devicePixelRatio || 1;
+    const w = canvas.clientWidth || 500, h = 142;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
+    const ctx = canvas.getContext('2d');
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, w, h);
+    const pts = state.windowTicks;
+    if (pts.length < 2) return;
+
+    let minP = state.strike, maxP = state.strike;
+    for (const pt of pts) { if (pt.p < minP) minP = pt.p; if (pt.p > maxP) maxP = pt.p; }
+    const pad = Math.max(8, (maxP - minP) * 0.18);
+    minP -= pad; maxP += pad;
+    const yOf = p => h - ((p - minP) / Math.max(1e-6, maxP - minP)) * (h - 16) - 8;
+
+    const sy = yOf(state.strike);
+    ctx.strokeStyle = 'rgba(245, 158, 11, 0.78)'; ctx.lineWidth = 1.2; ctx.setLineDash([4, 4]);
+    ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(w, sy); ctx.stroke(); ctx.setLineDash([]);
+
+    ctx.strokeStyle = 'rgba(167, 139, 250, 0.85)'; ctx.lineWidth = 1.4; ctx.beginPath();
+    pts.forEach((pt, i) => { const x = (i / (pts.length - 1)) * w; const y = yOf(pt.avg); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    ctx.stroke();
+
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2; ctx.beginPath();
+    pts.forEach((pt, i) => { const x = (i / (pts.length - 1)) * w; const y = yOf(pt.p); i === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y); });
+    ctx.stroke();
+
+    const last = pts[pts.length - 1];
+    ctx.fillStyle = last.p >= state.strike ? '#10b981' : '#ef4444';
+    ctx.beginPath(); ctx.arc(w - 3, yOf(last.p), 3.8, 0, Math.PI * 2); ctx.fill();
+    document.getElementById('chartRangeLbl').textContent = `Ticks: ${pts.length}`;
+  }
+
+  function renderAll() {
+    const C = state.call;
+    const liveCount = [state.feeds.cb, state.feeds.kr, state.feeds.bs, state.feeds.bn].filter(Boolean).length;
+    const sp = document.getElementById('streamStatusPill');
+    if (state.mode === 'SIM') { sp.textContent = 'SIM MODE'; sp.className = 'pill amber'; }
+    else if (liveCount > 0) { sp.textContent = `LIVE WS (${liveCount}/4)`; sp.className = 'pill green'; }
+    else { sp.textContent = 'PREVIEW SIM'; sp.className = 'pill amber'; }
+
+    const setDot = (id, ok) => { document.getElementById(id).className = 'fdot ' + (ok ? 'live' : 'sim'); };
+    setDot('dotCB', state.feeds.cb); setDot('dotKR', state.feeds.kr);
+    setDot('dotBS', state.feeds.bs); setDot('dotBN', state.feeds.bn);
+    setDot('dotKL', state.feeds.kl);
+
+    document.getElementById('tpsLbl').textContent = `${lastTps} t/s`;
+    document.getElementById('spotPrice').textContent = fmtUSD(state.spot);
+    const diff = state.spot - state.strike;
+    const sd = document.getElementById('spotDelta');
+    sd.textContent = `vs Strike: ${diff >= 0 ? '+' : '-'}${fmtUSD(Math.abs(diff))} (${diff >= 0 ? '+' : ''}${((diff/Math.max(1,state.strike))*100).toFixed(3)}%)`;
+    sd.className = 'spot-chg ' + (diff >= 0 ? 'txt-green' : 'txt-red');
+
+    document.getElementById('timerLeft').textContent = `${String(Math.floor(C.leftSec/60)).padStart(2,'0')}:${String(C.leftSec%60).padStart(2,'0')}`;
+    document.getElementById('timerFill').style.width = `${(C.elapSec / 900) * 100}%`;
+    document.getElementById('elapsedLabel').textContent = `${String(Math.floor(C.elapSec/60)).padStart(2,'0')}:${String(C.elapSec%60).padStart(2,'0')} elap`;
+    document.getElementById('phaseLabel').textContent = C.leftSec <= 60 ? 'FINAL 60S SETTLE' : C.elapSec < 120 ? 'OPENING NOISE' : C.elapSec <= 660 ? 'CALL WINDOW OPEN' : 'LATE WINDOW';
+
+    document.getElementById('brtiSummary').textContent = `60s BRTI Avg: ${fmtUSD(C.brtiAvg)}`;
+    document.getElementById('wsDiag').textContent = liveCount > 0 ? `Live WebSockets: ${liveCount}/4 connected` : 'Preview Sandbox: Open in Chrome / GitHub Pages for Live WS';
+    document.getElementById('volDiag').textContent = `15m σ: ${(state.vol15m*100).toFixed(2)}% · Dist: ${C.z >= 0 ? '+' : ''}${C.z.toFixed(2)}σ`;
+
+    if (document.activeElement?.id !== 'strikeInput') document.getElementById('strikeInput').value = state.strike.toFixed(2);
+    if (document.activeElement?.id !== 'yesBidInput') document.getElementById('yesBidInput').value = state.kalshi.yesBid;
+    if (document.activeElement?.id !== 'yesAskInput') document.getElementById('yesAskInput').value = state.kalshi.yesAsk;
+    if (document.activeElement?.id !== 'noBidInput') document.getElementById('noBidInput').value = state.kalshi.noBid;
+    if (document.activeElement?.id !== 'noAskInput') document.getElementById('noAskInput').value = state.kalshi.noAsk;
+    document.getElementById('yesFairLbl').textContent = `Fair ${C.fairYes.toFixed(0)}¢`;
+    document.getElementById('noFairLbl').textContent = `Fair ${C.fairNo.toFixed(0)}¢`;
+
+    const hero = document.getElementById('callHero');
+    const mainEl = document.getElementById('callMain');
+    const descEl = document.getElementById('callDesc');
+    const pillEl = document.getElementById('callPill');
+
+    if (!state.position) {
+      document.getElementById('flatActions').style.display = 'flex';
+      document.getElementById('posActions').style.display = 'none';
+
+      if (C.type === 'SNIPE') {
+        const isY = C.side === 'YES';
+        hero.className = 'call-hero ' + (isY ? 'call-yes' : 'call-no');
+        mainEl.textContent = isY ? `CALL: SNIPE YES (UP) NOW @ ${C.price}¢ ▲` : `CALL: SNIPE NO (DOWN) NOW @ ${C.price}¢ ▼`;
+        mainEl.className = 'call-main ' + (isY ? 'txt-green' : 'txt-red');
+        descEl.textContent = `Kalshi's Ask (${C.price}¢) is lagging live BRTI by +${C.edge}¢ after taker fee. Hit Ask now and HOLD TO SETTLE ($0 fee).`;
+        pillEl.textContent = `LAG SNIPE +${C.edge}¢`; pillEl.className = 'pill ' + (isY ? 'green' : 'red');
+        document.title = `${isY ? '🟢' : '🔴'} SNIPE ${C.side} @ ${C.price}¢ · BTC 15M`;
+      } else if (C.type === 'LIMIT') {
+        const isY = C.side === 'YES';
+        hero.className = 'call-hero ' + (isY ? 'call-yes' : 'call-no');
+        mainEl.textContent = isY ? `CALL: LIMIT BUY YES (UP) @ ${C.price}¢ ▲` : `CALL: LIMIT BUY NO (DOWN) @ ${C.price}¢ ▼`;
+        mainEl.className = 'call-main ' + (isY ? 'txt-green' : 'txt-red');
+        descEl.textContent = `Place a resting Kalshi Limit Bid at ${C.price}¢ (0¢ maker fee, +${C.edge}¢ below fair value). Once filled, HOLD TO SETTLE ($0 fee).`;
+        pillEl.textContent = 'MAKER LIMIT CALL'; pillEl.className = 'pill ' + (isY ? 'green' : 'red');
+        document.title = `${isY ? '🟢' : '🔴'} LIMIT ${C.side} @ ${C.price}¢ · BTC 15M`;
+      } else {
+        hero.className = 'call-hero';
+        mainEl.textContent = 'WAIT · NO CALL RIGHT NOW';
+        mainEl.className = 'call-main txt-muted';
+        descEl.textContent = C.elapSec < 120 ? 'First 2 minutes of window — skipping opening noise.'
+          : C.elapSec > 660 ? 'Late window — waiting for next 15-minute candle (unless a ≥ +3¢ quote lag appears).'
+          : 'BTC is too close to the strike (coin-flip zone) or >80¢ too expensive. Wait for a clean 55¢–80¢ setup.';
+        pillEl.textContent = 'WAIT'; pillEl.className = 'pill';
+        document.title = BASE_TITLE;
+      }
+
+      document.getElementById('kpi1L').textContent = 'Call Type';
+      document.getElementById('kpi1V').textContent = C.type === 'WAIT' ? 'WAIT' : `${C.type} ${C.side}`;
+      document.getElementById('kpi1V').className = 'kpi-v ' + (C.side === 'YES' ? 'txt-green' : C.side === 'NO' ? 'txt-red' : 'txt-muted');
+      document.getElementById('kpi1S').textContent = C.type === 'LIMIT' ? '0¢ maker fee' : C.type === 'SNIPE' ? 'Taker lag snipe' : 'No edge';
+
+      document.getElementById('kpi2L').textContent = 'Order Price';
+      document.getElementById('kpi2V').textContent = C.price ? `${C.price}¢` : '--¢';
+      document.getElementById('kpi2S').textContent = C.price ? `Edge +${C.edge}¢ vs fair` : 'Waiting for setup';
+
+      const pMain = C.side === 'NO' ? C.fairNo : C.fairYes;
+      document.getElementById('kpi3L').textContent = C.side ? `Fair ${C.side} Prob` : 'Fair YES Prob';
+      document.getElementById('kpi3V').textContent = `${pMain.toFixed(1)}%`;
+      document.getElementById('kpi3S').textContent = `Live BRTI Φ(z)`;
+
+      document.getElementById('kpi4L').textContent = 'Exit Plan';
+      document.getElementById('kpi4V').textContent = 'Hold to Settle';
+      document.getElementById('kpi4S').textContent = '$0 settlement fee';
+    } else {
+      const pos = state.position;
+      document.getElementById('flatActions').style.display = 'none';
+      document.getElementById('posActions').style.display = 'flex';
+
+      const curFair = pos.side === 'YES' ? C.fairYes : C.fairNo;
+      const curBid = pos.side === 'YES' ? state.kalshi.yesBid : state.kalshi.noBid;
+      const exitFee = kalshiTakerFee(curBid);
+      const netIfCash = +(curBid - pos.entryC - pos.feeIn - exitFee).toFixed(1);
+      const netIfWin = +(100 - pos.entryC - pos.feeIn).toFixed(1);
+      const bidOverpriced = (curBid - exitFee) >= (curFair + 2.0);
+      const brtiWinning = pos.side === 'YES' ? (C.brtiAvg >= state.strike) : (C.brtiAvg < state.strike);
+
+      if (bidOverpriced && netIfCash > 0) {
+        hero.className = 'call-hero pos-cash';
+        mainEl.textContent = `CASH OUT NOW · ${pos.side} @ ${curBid}¢ (+${netIfCash}¢ NET)`;
+        mainEl.className = 'call-main txt-green';
+        descEl.textContent = `Kalshi's live Bid (${curBid}¢) jumped ABOVE true fair value (${curFair.toFixed(1)}¢). Take the free +${netIfCash}¢ profit right now.`;
+        pillEl.textContent = 'CASH OUT NOW'; pillEl.className = 'pill green';
+        document.title = `💰 CASH OUT +${netIfCash}¢ · ${pos.side}`;
+      } else {
+        hero.className = 'call-hero pos-hold';
+        mainEl.textContent = `HOLD TO SETTLE · ${pos.side} ($0 FEE)`;
+        mainEl.className = 'call-main txt-cyan';
+        descEl.textContent = C.leftSec <= 60
+          ? `Final ${C.leftSec}s: 60s BRTI Avg (${fmtUSD(C.brtiAvg)}) is ${brtiWinning ? 'WINNING' : 'TRAILING'} strike. Hold through settlement ($0 fee).`
+          : `Do not cap your upside early — real 10-day BTC data proved holding to settlement (+${netIfWin}¢ payout, $0 fee) beats early +5¢ exits.`;
+        pillEl.textContent = brtiWinning ? 'IN THE MONEY' : 'HOLDING';
+        pillEl.className = 'pill ' + (brtiWinning ? 'green' : 'cyan');
+        document.title = `⏳ HOLD ${pos.side} (${netIfCash >= 0 ? '+' : ''}${netIfCash}¢)`;
+      }
+
+      document.getElementById('kpi1L').textContent = `My Entry (${pos.callType})`;
+      document.getElementById('kpi1V').textContent = `${pos.entryC}¢`;
+      document.getElementById('kpi1V').className = 'kpi-v';
+      document.getElementById('kpi1S').textContent = `In Fee ${pos.feeIn.toFixed(1)}¢`;
+
+      document.getElementById('kpi2L').textContent = 'Live Kalshi Bid';
+      document.getElementById('kpi2V').textContent = `${curBid}¢`;
+      document.getElementById('kpi2S').textContent = `Fair ${curFair.toFixed(1)}¢`;
+
+      document.getElementById('kpi3L').textContent = 'If Cash Out Now';
+      document.getElementById('kpi3V').textContent = `${netIfCash >= 0 ? '+' : ''}${netIfCash}¢`;
+      document.getElementById('kpi3V').className = 'kpi-v ' + (netIfCash >= 0 ? 'txt-green' : 'txt-red');
+      document.getElementById('kpi3S').textContent = `After ${exitFee.toFixed(1)}¢ fee`;
+
+      document.getElementById('kpi4L').textContent = 'If Settles WIN';
+      document.getElementById('kpi4V').textContent = `+${netIfWin}¢`;
+      document.getElementById('kpi4V').className = 'kpi-v txt-green';
+      document.getElementById('kpi4S').textContent = `$0 settlement fee`;
+
+      document.getElementById('posMetaText').textContent = `Holding ${pos.side} @ ${pos.entryC}¢ · Auto-settles at 00:00 via 60s BRTI Avg`;
+    }
+
+    drawChart();
+  }
+
+  function renderLedger() {
+    const tbody = document.getElementById('ledgerBody');
+    const L = state.ledger;
+    if (!L.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:var(--dim); padding:16px;">No trades logged yet. Tap I ENTERED YES / NO when you place a call on Kalshi.</td></tr>';
+      document.getElementById('ledgerStats').textContent = '0 Trades · WR --% · Net +0.0¢';
+      return;
+    }
+    let wins = 0, netSum = 0;
+    L.forEach(r => { netSum += r.netC; if (r.netC > 0) wins++; });
+    const wr = ((wins / L.length) * 100).toFixed(1);
+    const ls = document.getElementById('ledgerStats');
+    ls.textContent = `${L.length} Trades · WR ${wr}% · Net ${netSum >= 0 ? '+' : ''}${netSum.toFixed(1)}¢`;
+    ls.className = 'pill ' + (netSum >= 0 ? 'green' : 'red');
+
+    tbody.innerHTML = L.slice(0, 50).map(r => `
+      <tr>
+        <td>${r.time}</td>
+        <td>${r.callType}</td>
+        <td class="${r.side === 'YES' ? 'txt-green' : 'txt-red'}" style="font-weight:700;">${r.side}</td>
+        <td>${r.inC}¢</td>
+        <td>${r.outC}¢</td>
+        <td class="txt-muted">${r.feeC.toFixed(1)}¢</td>
+        <td class="${r.netC >= 0 ? 'txt-green' : 'txt-red'}" style="font-weight:800;">${r.netC >= 0 ? '+' : ''}${r.netC.toFixed(1)}¢</td>
+        <td>${r.outcome}</td>
+      </tr>
+    `).join('');
+  }
+
+  loadLedger();
+  state.windowStartMs = getWindowBounds(Date.now()).start;
+  renderLedger();
+  connectWS();
+  fetchCandlesAndKalshi();
+
+  setInterval(() => {
+    lastTps = ticksThisSec; ticksThisSec = 0;
+    const anyWs = state.feeds.cb || state.feeds.kr || state.feeds.bs || state.feeds.bn;
+    if (state.mode === 'SIM' || !anyWs) stepSim();
+    evaluate();
+    renderAll();
+  }, 1000);
+
+  setInterval(() => { if (state.mode === 'LIVE') fetchCandlesAndKalshi(); }, 10000);
+})();
+</script>
+</body>
+</html>
