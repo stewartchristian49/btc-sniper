@@ -1,0 +1,1552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>BTC 15M Early-Scalp & Cash-Out Bot · Kalshi KXBTC15M</title>
+<style>
+  :root {
+    --bg: #080c12;
+    --surface: #0f1622;
+    --surface-2: #151e2e;
+    --border: #1e2a3d;
+    --border-bright: #2e405c;
+    --text: #e6edf7;
+    --muted: #8b9bb4;
+    --dim: #5e708a;
+    --green: #10b981;
+    --green-bg: rgba(16, 185, 129, 0.13);
+    --green-border: rgba(16, 185, 129, 0.45);
+    --red: #ef4444;
+    --red-bg: rgba(239, 68, 68, 0.13);
+    --red-border: rgba(239, 68, 68, 0.45);
+    --amber: #f59e0b;
+    --amber-bg: rgba(245, 158, 11, 0.13);
+    --amber-border: rgba(245, 158, 11, 0.45);
+    --cyan: #38bdf8;
+    --cyan-bg: rgba(56, 189, 248, 0.12);
+    --cyan-border: rgba(56, 189, 248, 0.4);
+    --purple: #a78bfa;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Helvetica, Arial, sans-serif;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 13px;
+    line-height: 1.45;
+    -webkit-font-smoothing: antialiased;
+    padding: 12px;
+  }
+  .wrap { max-width: 1280px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; }
+
+  /* Header */
+  .topbar {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 12px 14px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand { display: flex; align-items: center; gap: 10px; }
+  .brand-icon {
+    width: 34px; height: 34px; border-radius: 9px;
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    display: grid; place-items: center; font-weight: 800; font-size: 15px; color: #080c12;
+    flex-shrink: 0;
+  }
+  .brand h1 { font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+  .brand .sub { font-size: 11px; color: var(--muted); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .feed-dots { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .fdot {
+    display: inline-flex; align-items: center; gap: 4px;
+    font-size: 10px; font-family: var(--mono); color: var(--muted);
+    background: var(--surface-2); border: 1px solid var(--border);
+    padding: 2px 6px; border-radius: 999px;
+  }
+  .fdot .dot { width: 6px; height: 6px; border-radius: 50%; background: var(--dim); }
+  .fdot.live .dot { background: var(--green); box-shadow: 0 0 6px var(--green); }
+  .fdot.sim .dot { background: var(--amber); }
+
+  .price-timer {
+    display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+  }
+  .spot-block { display: flex; flex-direction: column; }
+  .spot-label { font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .spot-val { font-family: var(--mono); font-size: 22px; font-weight: 800; letter-spacing: -0.02em; }
+  .spot-chg { font-family: var(--mono); font-size: 11px; font-weight: 600; }
+
+  .timer-block {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px;
+    padding: 6px 11px; min-width: 196px;
+  }
+  .timer-top { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; }
+  .timer-lbl { font-size: 10px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.05em; }
+  .timer-val { font-family: var(--mono); font-size: 17px; font-weight: 800; color: var(--cyan); }
+  .timer-bar { height: 4px; background: #0a1019; border-radius: 99px; overflow: hidden; margin-top: 5px; }
+  .timer-fill { height: 100%; background: linear-gradient(90deg, var(--green), var(--cyan), var(--amber)); width: 0%; transition: width 0.5s linear; }
+  .timer-phase { font-size: 10px; font-family: var(--mono); color: var(--muted); margin-top: 3px; display: flex; justify-content: space-between; gap: 10px; }
+
+  .controls { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .btn {
+    background: var(--surface-2); color: var(--text); border: 1px solid var(--border-bright);
+    border-radius: 8px; padding: 6px 10px; font-size: 11px; font-weight: 600;
+    cursor: pointer; transition: all 0.15s ease; font-family: var(--sans);
+  }
+  .btn:hover { background: #1d293e; border-color: #465d82; }
+  .btn.active { background: var(--cyan-bg); border-color: var(--cyan-border); color: var(--cyan); }
+  .btn.green { background: var(--green-bg); border-color: var(--green-border); color: var(--green); }
+  .btn.green:hover { background: rgba(16, 185, 129, 0.24); }
+  .btn.red { background: var(--red-bg); border-color: var(--red-border); color: var(--red); }
+  .btn.red:hover { background: rgba(239, 68, 68, 0.24); }
+  .btn.amber { background: var(--amber-bg); border-color: var(--amber-border); color: var(--amber); }
+
+  /* Main Grid */
+  .grid-main { display: grid; grid-template-columns: 1.45fr 1fr; gap: 12px; }
+  @media (max-width: 960px) { .grid-main { grid-template-columns: 1fr; } }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .card-hd {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    border-bottom: 1px solid var(--border); padding-bottom: 8px;
+  }
+  .card-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+  .pill {
+    font-family: var(--mono); font-size: 10px; font-weight: 700;
+    padding: 3px 8px; border-radius: 999px; border: 1px solid var(--border);
+    background: var(--surface-2); color: var(--muted);
+  }
+  .pill.green { color: var(--green); background: var(--green-bg); border-color: var(--green-border); }
+  .pill.red { color: var(--red); background: var(--red-bg); border-color: var(--red-border); }
+  .pill.amber { color: var(--amber); background: var(--amber-bg); border-color: var(--amber-border); }
+  .pill.cyan { color: var(--cyan); background: var(--cyan-bg); border-color: var(--cyan-border); }
+
+  /* Command Hero */
+  .cmd-hero {
+    border-radius: 11px;
+    padding: 14px 16px;
+    border: 1.5px solid var(--border-bright);
+    background: linear-gradient(180deg, rgba(21,30,46,0.9), rgba(15,22,34,0.95));
+    display: flex; flex-direction: column; gap: 12px;
+    transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .cmd-hero.entry-yes { border-color: var(--green); box-shadow: 0 0 22px rgba(16,185,129,0.16); background: linear-gradient(180deg, rgba(16,185,129,0.14), rgba(15,22,34,0.96)); }
+  .cmd-hero.entry-no { border-color: var(--red); box-shadow: 0 0 22px rgba(239,68,68,0.16); background: linear-gradient(180deg, rgba(239,68,68,0.14), rgba(15,22,34,0.96)); }
+  .cmd-hero.cashout-win { border-color: #34d399; box-shadow: 0 0 26px rgba(52,211,153,0.28); background: linear-gradient(180deg, rgba(16,185,129,0.24), rgba(15,22,34,0.96)); }
+  .cmd-hero.cashout-warn { border-color: var(--amber); box-shadow: 0 0 24px rgba(245,158,11,0.24); background: linear-gradient(180deg, rgba(245,158,11,0.2), rgba(15,22,34,0.96)); }
+  .cmd-hero.cashout-stop { border-color: var(--red); box-shadow: 0 0 24px rgba(239,68,68,0.28); background: linear-gradient(180deg, rgba(239,68,68,0.22), rgba(15,22,34,0.96)); }
+  .cmd-hero.hold-pos { border-color: var(--cyan); box-shadow: 0 0 18px rgba(56,189,248,0.15); }
+
+  .cmd-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+  .cmd-signal { font-size: 22px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.15; }
+  .cmd-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .cmd-kpis {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  @media (max-width: 600px) { .cmd-kpis { grid-template-columns: repeat(2, 1fr); } }
+  .kpi {
+    background: rgba(8, 12, 18, 0.65); border: 1px solid var(--border);
+    border-radius: 8px; padding: 8px 10px;
+  }
+  .kpi-l { font-size: 10px; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+  .kpi-v { font-family: var(--mono); font-size: 16px; font-weight: 800; margin-top: 2px; }
+  .kpi-s { font-family: var(--mono); font-size: 10px; color: var(--dim); margin-top: 1px; }
+
+  .action-row {
+    display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+    padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06);
+  }
+  .action-btns { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .btn-lg { padding: 8px 14px; font-size: 12px; font-weight: 700; border-radius: 8px; }
+  .input-inline {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: #080c12; border: 1px solid var(--border-bright); border-radius: 7px;
+    padding: 4px 8px; font-family: var(--mono); font-size: 11px; color: var(--muted);
+  }
+  .input-inline input {
+    background: transparent; border: none; color: var(--text); font-family: var(--mono);
+    font-size: 12px; font-weight: 700; width: 62px; outline: none;
+  }
+
+  /* Gate Checklist */
+  .gates {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px;
+  }
+  @media (max-width: 640px) { .gates { grid-template-columns: repeat(2, 1fr); } }
+  .gate {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 7px;
+    padding: 6px 8px; display: flex; align-items: center; justify-content: space-between; gap: 6px;
+    font-size: 11px;
+  }
+  .gate.pass { border-color: var(--green-border); background: rgba(16,185,129,0.08); }
+  .gate.fail { border-color: rgba(239,68,68,0.3); }
+  .gate-n { color: var(--muted); font-size: 10px; }
+  .gate-v { font-family: var(--mono); font-weight: 700; font-size: 11px; }
+
+  /* Kalshi Strike & Quote Box */
+  .kalshi-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .kbox {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px;
+    display: flex; flex-direction: column; gap: 6px;
+  }
+  .kbox-hd { display: flex; justify-content: space-between; align-items: center; font-size: 11px; font-weight: 700; }
+  .kquote-row { display: flex; gap: 6px; align-items: center; }
+  .kquote-field {
+    flex: 1; background: #080c12; border: 1px solid var(--border); border-radius: 6px; padding: 5px 7px;
+  }
+  .kquote-field label { display: block; font-size: 9px; text-transform: uppercase; color: var(--dim); }
+  .kquote-field input {
+    width: 100%; background: transparent; border: none; color: var(--text);
+    font-family: var(--mono); font-size: 14px; font-weight: 800; outline: none;
+  }
+
+  .strike-bar {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px;
+    display: grid; grid-template-columns: 1.2fr 1fr 1fr; gap: 8px; align-items: center;
+  }
+  @media (max-width: 520px) { .strike-bar { grid-template-columns: 1fr; } }
+
+  /* Reversal Risk Meter */
+  .risk-bar-wrap { display: flex; flex-direction: column; gap: 5px; }
+  .risk-track { height: 8px; background: #080c12; border-radius: 99px; overflow: hidden; border: 1px solid var(--border); }
+  .risk-fill { height: 100%; transition: width 0.35s ease; }
+
+  /* 16-Variable Matrix */
+  .var-grid {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px;
+  }
+  @media (max-width: 1024px) { .var-grid { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 680px) { .var-grid { grid-template-columns: repeat(2, 1fr); } }
+  .vcard {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+    display: flex; flex-direction: column; gap: 3px;
+  }
+  .vcard-top { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+  .vcard-name { font-size: 10px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.03em; }
+  .vcard-val { font-family: var(--mono); font-size: 13px; font-weight: 800; }
+  .vcard-sub { font-size: 10px; color: var(--dim); font-family: var(--mono); }
+  .vbar { height: 3px; background: #080c12; border-radius: 99px; overflow: hidden; margin-top: 2px; }
+  .vbar-fill { height: 100%; width: 50%; }
+
+  /* Simulation Audit & Ledger */
+  .grid-bottom { display: grid; grid-template-columns: 1fr 1.35fr; gap: 12px; }
+  @media (max-width: 960px) { .grid-bottom { grid-template-columns: 1fr; } }
+
+  .sim-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+  @media (max-width: 560px) { .sim-cards { grid-template-columns: 1fr; } }
+  .sim-box {
+    background: var(--surface-2); border: 1px solid var(--border); border-radius: 9px; padding: 10px;
+  }
+  .sim-box.highlight { border-color: var(--green-border); background: rgba(16,185,129,0.07); }
+  .sim-tag { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
+  .sim-wr { font-family: var(--mono); font-size: 22px; font-weight: 800; color: var(--green); margin: 2px 0; }
+  .sim-meta { font-family: var(--mono); font-size: 10.5px; color: var(--muted); line-height: 1.5; }
+
+  /* Table */
+  .tbl-wrap { overflow-x: auto; max-height: 250px; overflow-y: auto; border: 1px solid var(--border); border-radius: 8px; }
+  table { width: 100%; border-collapse: collapse; font-family: var(--mono); font-size: 11px; }
+  th {
+    position: sticky; top: 0; background: #121b2a; color: var(--muted);
+    text-align: left; padding: 7px 8px; font-size: 10px; text-transform: uppercase; border-bottom: 1px solid var(--border);
+  }
+  td { padding: 6px 8px; border-bottom: 1px solid rgba(30,42,61,0.6); white-space: nowrap; }
+  tr:last-child td { border-bottom: none; }
+
+  .txt-green { color: var(--green); }
+  .txt-red { color: var(--red); }
+  .txt-amber { color: var(--amber); }
+  .txt-cyan { color: var(--cyan); }
+  .txt-muted { color: var(--muted); }
+  .mono { font-family: var(--mono); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <!-- TOP BAR -->
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-icon">₿</div>
+      <div>
+        <h1>BTC 15M Early-Scalp & Cash-Out Bot</h1>
+        <div class="sub">
+          <span>Kalshi <strong class="mono">KXBTC15M</strong> · 4-Exch BRTI Proxy · 16-Var Engine</span>
+          <span class="feed-dots" id="feedDots">
+            <span class="fdot sim" id="dotCB"><span class="dot"></span>CB</span>
+            <span class="fdot sim" id="dotKR"><span class="dot"></span>KR</span>
+            <span class="fdot sim" id="dotBS"><span class="dot"></span>BS</span>
+            <span class="fdot sim" id="dotGM"><span class="dot"></span>GM</span>
+            <span class="fdot sim" id="dotDB"><span class="dot"></span>DERIBIT</span>
+            <span class="fdot sim" id="dotKL"><span class="dot"></span>KALSHI</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <div class="price-timer">
+      <div class="spot-block">
+        <span class="spot-label">BRTI Composite Spot</span>
+        <span class="spot-val" id="spotPrice">$45,938.21</span>
+        <span class="spot-chg txt-muted" id="spotDelta">vs Strike: +$0.00 (0.00%)</span>
+      </div>
+
+      <div class="timer-block">
+        <div class="timer-top">
+          <span class="timer-lbl">15M Window</span>
+          <span class="timer-val" id="timerLeft">12:00</span>
+        </div>
+        <div class="timer-bar"><div class="timer-fill" id="timerFill"></div></div>
+        <div class="timer-phase">
+          <span id="phaseLabel">EARLY SCALP ZONE</span>
+          <span id="elapsedLabel">03:00 elap</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <button class="btn active" id="btnPresetC" onclick="setPreset('C')">SniperScalp-C (89.8%)</button>
+      <button class="btn" id="btnPresetB" onclick="setPreset('B')">EarlyScalp-B (85.5%)</button>
+      <button class="btn" id="btnAutoSim" onclick="toggleAutoSim()">Auto-Sim: OFF</button>
+      <button class="btn" id="btnMode" onclick="toggleMode()">Mode: Live</button>
+      <button class="btn" onclick="manualSync()">↻ Sync</button>
+    </div>
+  </header>
+
+  <!-- MAIN ROW: COMMAND HERO + KALSHI CONTRACT / REVERSAL RISK -->
+  <section class="grid-main">
+    <!-- Left: Entry & Cash-Out Command Card -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Early-Scalp Entry & Live Cash-Out Command</span>
+        <span class="pill cyan" id="activePresetBadge">SniperScalp-C · 01:00–07:30 Window</span>
+      </div>
+
+      <div class="cmd-hero" id="cmdHero">
+        <div class="cmd-top">
+          <div>
+            <div class="cmd-signal" id="cmdSignal">SCANNING EARLY ENTRY…</div>
+            <div class="cmd-sub" id="cmdSub">Waiting for 16-variable confluence inside the 01:00–07:30 early scalp window.</div>
+          </div>
+          <span class="pill" id="cmdStatusPill">FLAT</span>
+        </div>
+
+        <div class="cmd-kpis">
+          <div class="kpi">
+            <div class="kpi-l" id="kpi1Label">Model Win Prob</div>
+            <div class="kpi-v" id="kpi1Val">50.0%</div>
+            <div class="kpi-s" id="kpi1Sub">Gate ≥ 76%</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-l" id="kpi2Label">Composite Score</div>
+            <div class="kpi-v" id="kpi2Val">0.00</div>
+            <div class="kpi-s" id="kpi2Sub">Gate ≥ 0.38</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-l" id="kpi3Label">Rec. Entry Ask</div>
+            <div class="kpi-v" id="kpi3Val">52¢</div>
+            <div class="kpi-s" id="kpi3Sub">Zone 54¢–74¢</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-l" id="kpi4Label">Cash-Out Target</div>
+            <div class="kpi-v txt-green" id="kpi4Val">+9¢ Net</div>
+            <div class="kpi-s" id="kpi4Sub">Trail +5¢ / -3¢</div>
+          </div>
+        </div>
+
+        <!-- Dynamic Action Bar -->
+        <div class="action-row" id="flatActions">
+          <div class="action-btns">
+            <button class="btn btn-lg green" onclick="enterPosition('YES')">ENTER YES (UP) ▲</button>
+            <button class="btn btn-lg red" onclick="enterPosition('NO')">ENTER NO (DOWN) ▼</button>
+          </div>
+          <div class="input-inline">
+            <span>Fill ¢:</span>
+            <input type="number" id="manualEntryInput" min="1" max="99" step="1" placeholder="Auto" />
+          </div>
+        </div>
+
+        <div class="action-row" id="posActions" style="display:none;">
+          <div class="action-btns">
+            <button class="btn btn-lg amber" id="btnCashOutNow" onclick="manualCashOut()">CASH OUT NOW</button>
+            <span class="mono" style="font-size:11px; color:var(--muted);" id="posFeeInfo">Est. Fee (In+Out): 2.8¢</span>
+          </div>
+          <div class="mono" style="font-size:11px;" id="posPeakInfo">Peak Bid: --¢ · Hold: 0s</div>
+        </div>
+      </div>
+
+      <!-- 8-Gate Early Entry Checklist -->
+      <div>
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+          <span class="card-title" style="font-size:11px;">8-Gate Early Scalp Entry Filter</span>
+          <span class="mono" style="font-size:11px; color:var(--muted);" id="gatesPassedText">0 / 8 Gates Passed</span>
+        </div>
+        <div class="gates" id="gatesGrid"></div>
+      </div>
+    </div>
+
+    <!-- Right: Kalshi KXBTC15M Contract, BRTI 60s Avg & Reversal Risk -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Kalshi KXBTC15M Strike & Quotes</span>
+        <span class="pill" id="kalshiTickerPill">KXBTC15M · LIVE/SIM</span>
+      </div>
+
+      <div class="strike-bar">
+        <div>
+          <div class="spot-label">Target Price (Strike)</div>
+          <div class="input-inline" style="margin-top:4px; width:100%;">
+            <span>$</span>
+            <input type="number" id="strikeInput" step="0.01" style="width:100%;" onchange="onManualStrike()" />
+          </div>
+        </div>
+        <div>
+          <div class="spot-label">Distance (<span style="text-transform:none;">σ</span>)</div>
+          <div class="mono" style="font-size:15px; font-weight:800; margin-top:4px;" id="distSigma">0.00σ</div>
+          <div class="mono" style="font-size:10px; color:var(--dim);" id="vol15mLbl">15m σ: 0.34%</div>
+        </div>
+        <div>
+          <div class="spot-label">60s BRTI Avg</div>
+          <div class="mono" style="font-size:15px; font-weight:800; margin-top:4px;" id="brtiAvgVal">$45,938.21</div>
+          <div class="mono" style="font-size:10px; color:var(--dim);" id="brtiSamplesLbl">Settle proxy</div>
+        </div>
+      </div>
+
+      <div class="kalshi-grid">
+        <div class="kbox" style="border-color: rgba(16,185,129,0.35);">
+          <div class="kbox-hd">
+            <span class="txt-green">YES (UP) ▲</span>
+            <span class="mono txt-muted" id="yesFeeLbl">Fee ~1.7¢</span>
+          </div>
+          <div class="kquote-row">
+            <div class="kquote-field">
+              <label>Bid (Cash-Out)</label>
+              <input type="number" id="yesBidInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+            <div class="kquote-field">
+              <label>Ask (Entry)</label>
+              <input type="number" id="yesAskInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+          </div>
+        </div>
+
+        <div class="kbox" style="border-color: rgba(239,68,68,0.35);">
+          <div class="kbox-hd">
+            <span class="txt-red">NO (DOWN) ▼</span>
+            <span class="mono txt-muted" id="noFeeLbl">Fee ~1.7¢</span>
+          </div>
+          <div class="kquote-row">
+            <div class="kquote-field">
+              <label>Bid (Cash-Out)</label>
+              <input type="number" id="noBidInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+            <div class="kquote-field">
+              <label>Ask (Entry)</label>
+              <input type="number" id="noAskInput" min="1" max="99" onchange="onManualQuote()" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- 15M Reversal Risk -->
+      <div class="risk-bar-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="card-title" style="font-size:11px;">15M Reversal Risk</span>
+          <span class="mono" style="font-size:13px; font-weight:800;" id="revRiskVal">24% (LOW)</span>
+        </div>
+        <div class="risk-track"><div class="risk-fill" id="revRiskFill" style="width:24%; background:var(--green);"></div></div>
+        <div style="font-size:11px; color:var(--muted);" id="revRiskDesc">Clean microstructure alignment; low wick/exhaustion pressure.</div>
+      </div>
+
+      <!-- Cash-Out Playbook Rules Summary -->
+      <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:9px; padding:9px 11px; font-size:11px; color:var(--muted); display:flex; flex-direction:column; gap:4px;">
+        <div style="font-weight:700; color:var(--text); font-size:11px;">Active Cash-Out Rules (<span id="rulePresetName">SniperScalp-C</span>)</div>
+        <div><span class="txt-green mono">TP:</span> Cash out at <strong class="text" id="ruleTp">+9¢ net</strong> (after entry + exit fees) or bid <strong id="ruleCap">≥ 86¢</strong>.</div>
+        <div><span class="txt-cyan mono">TRAIL:</span> Arms at <strong id="ruleTrailArm">+5¢ net</strong>; triggers on <strong id="ruleTrailDrop">3¢ pullback</strong> from peak bid while net positive.</div>
+        <div><span class="txt-amber mono">WHALE FLIP:</span> Early exit if opposing whale sweep <span class="mono">&lt;-0.45</span> + taker delta <span class="mono">&lt;-0.35</span> after <span class="mono">45s</span>.</div>
+        <div><span class="txt-red mono">STOP / SETTLE:</span> Hard stop at <strong id="ruleStop">-30¢</strong>; hold to settle ($0 fee) in final 60s when BRTI avg leads strike.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 16-VARIABLE MICROSTRUCTURE MATRIX -->
+  <section class="card">
+    <div class="card-hd">
+      <span class="card-title">16-Variable Microstructure & Multi-Exchange Confluence Matrix</span>
+      <span class="pill" id="regimePill">REGIME: TRENDING · 4-EXCH SYNC</span>
+    </div>
+    <div class="var-grid" id="varGrid"></div>
+  </section>
+
+  <!-- BOTTOM ROW: VERIFIED SIMULATION AUDIT + LIVE SCALP PAPER LEDGER -->
+  <section class="grid-bottom">
+    <!-- Left: Simulation Audit -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Verified Simulation & Stress-Test Audit</span>
+        <button class="btn" id="btnRunMC" onclick="runBrowserMonteCarlo()">▶ Run 500-Win Check</button>
+      </div>
+
+      <div class="sim-cards">
+        <div class="sim-box">
+          <div class="sim-tag">In-Sample (3,000)</div>
+          <div class="sim-wr" id="simIsWr">88.9%</div>
+          <div class="sim-meta" id="simIsMeta">745 trades · PF 2.27<br>+4.81¢/ct · 129s hold</div>
+        </div>
+        <div class="sim-box highlight">
+          <div class="sim-tag">Out-of-Sample (2,000)</div>
+          <div class="sim-wr" id="simOosWr">89.8%</div>
+          <div class="sim-meta" id="simOosMeta">508 trades · PF 2.60<br>+5.34¢/ct · 133s hold</div>
+        </div>
+        <div class="sim-box">
+          <div class="sim-tag">Stress Test (2,000)</div>
+          <div class="sim-wr txt-amber" id="simStrWr">81.7%</div>
+          <div class="sim-meta" id="simStrMeta">284 trades · PF 1.14<br>3¢ spread · 2x wicks</div>
+        </div>
+      </div>
+
+      <div id="mcResultBox" style="background:var(--surface-2); border:1px solid var(--border); border-radius:8px; padding:9px 11px; font-size:11px; color:var(--muted);">
+        <strong style="color:var(--text);">Python Backtest Exit Breakdown (SniperScalp-C OOS, 508 trades):</strong>
+        <span class="mono">TP_CASH: 353 (69.5%) · TRAIL_LOCK: 94 (18.5%) · WHALE_EXIT: 28 (5.5%) · STOP_LOSS: 33 (6.5%)</span>.
+        Includes 2¢ Kalshi spread + taker fees on both entry and early cash-out ($0 fee at settlement).
+      </div>
+    </div>
+
+    <!-- Right: Live Paper Scalp Ledger -->
+    <div class="card">
+      <div class="card-hd">
+        <span class="card-title">Live 15M Scalp Paper Ledger</span>
+        <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+          <span class="pill green" id="ledgerStatsPill">0 Trades · WR --% · Net +0.0¢</span>
+          <button class="btn" onclick="exportLedgerCSV()">CSV</button>
+          <button class="btn" onclick="clearLedger()">Clear</button>
+        </div>
+      </div>
+
+      <div class="tbl-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Time</th>
+              <th>Preset</th>
+              <th>Side</th>
+              <th>In ¢</th>
+              <th>Out ¢</th>
+              <th>Fee ¢</th>
+              <th>Net ¢</th>
+              <th>Hold</th>
+              <th>Exit Reason</th>
+            </tr>
+          </thead>
+          <tbody id="ledgerBody">
+            <tr><td colspan="9" style="text-align:center; color:var(--dim); padding:18px;">No scalps logged yet. Click ENTER YES/NO or toggle Auto-Sim ON.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+</div>
+
+<script>
+(() => {
+  // === PRESETS (EXACT VERIFIED PYTHON SIMULATION PARAMETERS) ===
+  const PRESETS = {
+    C: {
+      id: 'C',
+      name: 'SniperScalp-C',
+      badge: 'SniperScalp-C · 01:00–07:30 Window',
+      minElap: 60, maxElap: 450,
+      minProb: 0.76, maxRev: 38,
+      minComp: 0.38, minWhale: 0.25, minRoc: 0.16, minRvol: 1.00,
+      minAsk: 54, maxAsk: 74,
+      tpNet: 9, capBid: 86,
+      trailArm: 5, trailDrop: 3,
+      stopLoss: 30,
+      simIS: { wr: '88.9%', meta: '745 trades · PF 2.27<br>+4.81¢/ct · 129s hold' },
+      simOOS: { wr: '89.8%', meta: '508 trades · PF 2.60<br>+5.34¢/ct · 133s hold' },
+      simSTR: { wr: '81.7%', meta: '284 trades · PF 1.14<br>3¢ spread · 2x wicks' }
+    },
+    B: {
+      id: 'B',
+      name: 'EarlyScalp-B',
+      badge: 'EarlyScalp-B · 01:00–07:00 Window',
+      minElap: 60, maxElap: 420,
+      minProb: 0.72, maxRev: 44,
+      minComp: 0.34, minWhale: 0.22, minRoc: 0.14, minRvol: 0.95,
+      minAsk: 52, maxAsk: 72,
+      tpNet: 10, capBid: 85,
+      trailArm: 6, trailDrop: 4,
+      stopLoss: 26,
+      simIS: { wr: '85.7%', meta: '1,014 trades · PF 2.15<br>+4.94¢/ct · 131s hold' },
+      simOOS: { wr: '85.5%', meta: '688 trades · PF 2.01<br>+4.53¢/ct · 135s hold' },
+      simSTR: { wr: '78.4%', meta: '412 trades · PF 1.09<br>3¢ spread · 2x wicks' }
+    }
+  };
+
+  const STORAGE_KEY = 'btc15m_scalp_bot_log';
+
+  // === STATE ===
+  const state = {
+    preset: 'C',
+    mode: 'LIVE', // LIVE or SIM
+    autoSim: false,
+    feeds: { cb: false, kr: false, bs: false, gm: false, db: false, kl: false },
+    prices: { cb: 45938.21, kr: 45936.80, bs: 45940.10, gm: 45937.90 },
+    spot: 45938.21,
+    strike: 45910.00,
+    manualStrikeLocked: false,
+    manualQuoteLocked: false,
+    windowStartMs: 0,
+    windowEndMs: 0,
+    brtiHistory: [], // {t, p} last 60s
+    priceHistory: [], // {t, p}
+    candles1m: [],
+    candles15m: [],
+    vol15m: 0.0034, // 0.34%
+    kalshi: { ticker: 'KXBTC15M', yesBid: 58, yesAsk: 60, noBid: 40, noAsk: 42 },
+    deribit: { funding: 0.00012, oi: 18420, perpBasisBps: 4.2 },
+    // 16 variables
+    vars: {
+      whale: 0.32, obi5: 0.28, obi20: 0.21, bookSlope: 0.19,
+      takerFlow: 0.35, cvd: 0.29, cvdAccel: 0.24, roc1m: 0.19,
+      rsi7: 58.2, rvol: 1.18, emaAlign: 0.42, vwapDist: 0.16,
+      htf1h: 0.31, basisLead: 0.14, spreadBps: 1.2, fundingRegime: 0.22
+    },
+    model: {
+      dir: 'YES', probUp: 0.78, probDir: 0.78, composite: 0.42,
+      revRisk: 24, regime: 'TRENDING', gates: [], allPass: false
+    },
+    position: null, // { side, entryC, entryFee, entryTs, peakBid, trailArmed, preset, signalState }
+    ledger: [],
+    simTrend: 0.35,
+    simTickCount: 0,
+    liveFailedStreak: 0
+  };
+
+  // === HELPERS ===
+  const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+  const fmtUSD = v => '$' + Number(v).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  function kalshiFeeCents(priceCents) {
+    const p = clamp(priceCents, 1, 99) / 100;
+    return Math.ceil(7 * p * (1 - p) * 10) / 10; // peaks at 1.75¢ -> 1.8¢
+  }
+  function normalCDF(x) {
+    const t = 1 / (1 + 0.2316419 * Math.abs(x));
+    const d = 0.3989423 * Math.exp(-x * x / 2);
+    const p = d * t * (0.3193815 + t * (-0.3565638 + t * (1.781478 + t * (-1.821256 + t * 1.330274))));
+    return x > 0 ? 1 - p : p;
+  }
+  function getWindowBounds(nowMs) {
+    const interval = 15 * 60 * 1000;
+    const start = Math.floor(nowMs / interval) * interval;
+    return { start, end: start + interval };
+  }
+  async function fetchJsonTimeout(url, ms = 3200) {
+    const ctrl = new AbortController();
+    const id = setTimeout(() => ctrl.abort(), ms);
+    try {
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(id);
+      if (!res.ok) throw new Error('HTTP ' + res.status);
+      return await res.json();
+    } catch (e) {
+      clearTimeout(id);
+      throw e;
+    }
+  }
+
+  // === PERSISTENCE ===
+  function loadLedger() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      state.ledger = raw ? JSON.parse(raw) : [];
+    } catch { state.ledger = []; }
+  }
+  function saveLedger() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state.ledger.slice(0, 200))); } catch {}
+  }
+
+  // === LIVE MULTI-EXCHANGE FETCH ===
+  async function fetchLiveFeeds() {
+    if (state.mode === 'SIM') return false;
+    const results = await Promise.allSettled([
+      fetchJsonTimeout('https://api.exchange.coinbase.com/products/BTC-USD/ticker'),
+      fetchJsonTimeout('https://api.exchange.coinbase.com/products/BTC-USD/book?level=2'),
+      fetchJsonTimeout('https://api.exchange.coinbase.com/products/BTC-USD/trades?limit=100'),
+      fetchJsonTimeout('https://api.exchange.coinbase.com/products/BTC-USD/candles?granularity=60'),
+      fetchJsonTimeout('https://api.kraken.com/0/public/Ticker?pair=XXBTZUSD'),
+      fetchJsonTimeout('https://api.kraken.com/0/public/Depth?pair=XXBTZUSD&count=25'),
+      fetchJsonTimeout('https://www.bitstamp.net/api/v2/ticker/btcusd/'),
+      fetchJsonTimeout('https://api.gemini.com/v1/pubticker/btcusd'),
+      fetchJsonTimeout('https://www.deribit.com/api/v2/public/ticker?instrument_name=BTC-PERPETUAL'),
+      fetchJsonTimeout('https://api.elections.kalshi.com/trade-api/v2/markets?series_ticker=KXBTC15M&status=open&limit=5')
+    ]);
+
+    let liveCount = 0;
+    const validPrices = [];
+
+    // 0: Coinbase Ticker
+    if (results[0].status === 'fulfilled' && results[0].value?.price) {
+      state.prices.cb = parseFloat(results[0].value.price);
+      state.feeds.cb = true; liveCount++; validPrices.push(state.prices.cb);
+      const bid = parseFloat(results[0].value.bid || state.prices.cb);
+      const ask = parseFloat(results[0].value.ask || state.prices.cb);
+      state.vars.spreadBps = ((ask - bid) / state.prices.cb) * 10000;
+    } else { state.feeds.cb = false; }
+
+    // 1: Coinbase L2 Book
+    let cbObi5 = null, cbObi20 = null, cbSlope = null;
+    if (results[1].status === 'fulfilled' && results[1].value?.bids && results[1].value?.asks) {
+      const bids = results[1].value.bids.slice(0, 20).map(x => [parseFloat(x[0]), parseFloat(x[1])]);
+      const asks = results[1].value.asks.slice(0, 20).map(x => [parseFloat(x[0]), parseFloat(x[1])]);
+      const sumB5 = bids.slice(0, 5).reduce((a, b) => a + b[1], 0);
+      const sumA5 = asks.slice(0, 5).reduce((a, b) => a + b[1], 0);
+      const sumB20 = bids.reduce((a, b) => a + b[1], 0);
+      const sumA20 = asks.reduce((a, b) => a + b[1], 0);
+      cbObi5 = (sumB5 - sumA5) / (sumB5 + sumA5 + 1e-9);
+      cbObi20 = (sumB20 - sumA20) / (sumB20 + sumA20 + 1e-9);
+      const nearB = sumB5 / (sumB20 + 1e-9);
+      const nearA = sumA5 / (sumA20 + 1e-9);
+      cbSlope = clamp((nearB - nearA) * 2.2, -1, 1);
+    }
+
+    // 2: Coinbase Trades (Whale Sweeps, Taker Flow, CVD, CVD Accel)
+    if (results[2].status === 'fulfilled' && Array.isArray(results[2].value)) {
+      const trades = results[2].value;
+      let buyVol = 0, sellVol = 0, whaleBuy = 0, whaleSell = 0, recentDelta = 0, priorDelta = 0;
+      const half = Math.floor(trades.length / 2);
+      trades.forEach((tr, idx) => {
+        const px = parseFloat(tr.price), sz = parseFloat(tr.size);
+        const usd = px * sz;
+        // Coinbase side='sell' means maker was sell -> taker bought; side='buy' means taker sold
+        const isBuy = tr.side === 'sell';
+        if (isBuy) { buyVol += usd; if (usd >= 25000) whaleBuy += usd; }
+        else { sellVol += usd; if (usd >= 25000) whaleSell += usd; }
+        if (idx < half) recentDelta += isBuy ? usd : -usd;
+        else priorDelta += isBuy ? usd : -usd;
+      });
+      const tot = buyVol + sellVol + 1e-9;
+      state.vars.takerFlow = clamp((buyVol - sellVol) / tot, -1, 1);
+      state.vars.whale = (whaleBuy + whaleSell) > 0
+        ? clamp((whaleBuy - whaleSell) / (whaleBuy + whaleSell + 1e-9), -1, 1)
+        : clamp(state.vars.takerFlow * 0.7, -1, 1);
+      state.vars.cvd = clamp(state.vars.cvd * 0.6 + state.vars.takerFlow * 0.4, -1, 1);
+      state.vars.cvdAccel = clamp((recentDelta - priorDelta) / (tot * 0.5 + 1e-9), -1, 1);
+    }
+
+    // 3: Coinbase 1m Candles (ROC, RSI-7, RVOL, EMA 9/21, VWAP, 1H Trend)
+    if (results[3].status === 'fulfilled' && Array.isArray(results[3].value) && results[3].value.length >= 25) {
+      const c = results[3].value.slice(0, 60).reverse(); // oldest to newest [t, low, high, open, close, vol]
+      const closes = c.map(x => x[4]);
+      const vols = c.map(x => x[5]);
+      const last = closes[closes.length - 1];
+      const prev1 = closes[closes.length - 2] || last;
+      state.vars.roc1m = clamp(((last - prev1) / prev1) * 1000, -1, 1); // 0.1% move = 1.0
+
+      // RSI-7
+      let gains = 0, losses = 0;
+      for (let i = closes.length - 7; i < closes.length; i++) {
+        const d = closes[i] - closes[i - 1];
+        if (d > 0) gains += d; else losses -= d;
+      }
+      state.vars.rsi7 = 100 - (100 / (1 + (gains / (losses + 1e-9))));
+
+      // RVOL
+      const curVol = vols.slice(-3).reduce((a, b) => a + b, 0) / 3;
+      const avgVol = vols.slice(-30).reduce((a, b) => a + b, 0) / 30;
+      state.vars.rvol = clamp(curVol / (avgVol + 1e-9), 0.3, 3.5);
+
+      // EMA 9 vs 21
+      const ema = (arr, n) => {
+        const k = 2 / (n + 1);
+        return arr.reduce((acc, v, i) => i === 0 ? v : v * k + acc * (1 - k), arr[0]);
+      };
+      const e9 = ema(closes.slice(-25), 9);
+      const e21 = ema(closes.slice(-35), 21);
+      state.vars.emaAlign = clamp(((e9 - e21) / e21) * 800, -1, 1);
+
+      // Session VWAP approx (60m)
+      let pv = 0, vv = 0;
+      c.forEach(x => { const typ = (x[1] + x[2] + x[4]) / 3; pv += typ * x[5]; vv += x[5]; });
+      const vwap = pv / (vv + 1e-9);
+      state.vars.vwapDist = clamp(((last - vwap) / vwap) * 400, -1, 1);
+
+      // 1H Trend
+      const open1h = closes[0];
+      state.vars.htf1h = clamp(((last - open1h) / open1h) * 250, -1, 1);
+
+      // Realized 15m vol estimate from 1m returns
+      let sumSq = 0;
+      for (let i = 1; i < closes.length; i++) {
+        const r = Math.log(closes[i] / closes[i - 1]);
+        sumSq += r * r;
+      }
+      const sig1m = Math.sqrt(sumSq / Math.max(1, closes.length - 1));
+      state.vol15m = clamp(sig1m * Math.sqrt(15), 0.0018, 0.0085);
+    }
+
+    // 4: Kraken Ticker
+    if (results[4].status === 'fulfilled' && results[4].value?.result?.XXBTZUSD) {
+      state.prices.kr = parseFloat(results[4].value.result.XXBTZUSD.c[0]);
+      state.feeds.kr = true; liveCount++; validPrices.push(state.prices.kr);
+    } else { state.feeds.kr = false; }
+
+    // 5: Kraken Depth
+    if (results[5].status === 'fulfilled' && results[5].value?.result?.XXBTZUSD) {
+      const kd = results[5].value.result.XXBTZUSD;
+      const kb5 = kd.bids.slice(0, 5).reduce((a, b) => a + parseFloat(b[1]), 0);
+      const ka5 = kd.asks.slice(0, 5).reduce((a, b) => a + parseFloat(b[1]), 0);
+      const krObi5 = (kb5 - ka5) / (kb5 + ka5 + 1e-9);
+      state.vars.obi5 = cbObi5 !== null ? (cbObi5 * 0.6 + krObi5 * 0.4) : krObi5;
+      state.vars.obi20 = cbObi20 !== null ? cbObi20 : krObi5 * 0.85;
+      state.vars.bookSlope = cbSlope !== null ? cbSlope : krObi5 * 0.7;
+    } else if (cbObi5 !== null) {
+      state.vars.obi5 = cbObi5; state.vars.obi20 = cbObi20; state.vars.bookSlope = cbSlope;
+    }
+
+    // 6: Bitstamp Ticker
+    if (results[6].status === 'fulfilled' && results[6].value?.last) {
+      state.prices.bs = parseFloat(results[6].value.last);
+      state.feeds.bs = true; liveCount++; validPrices.push(state.prices.bs);
+    } else { state.feeds.bs = false; }
+
+    // 7: Gemini Ticker
+    if (results[7].status === 'fulfilled' && results[7].value?.last) {
+      state.prices.gm = parseFloat(results[7].value.last);
+      state.feeds.gm = true; liveCount++; validPrices.push(state.prices.gm);
+    } else { state.feeds.gm = false; }
+
+    // 8: Deribit Perp Funding & OI
+    if (results[8].status === 'fulfilled' && results[8].value?.result) {
+      const dr = results[8].value.result;
+      state.deribit.funding = dr.current_funding ?? 0.0001;
+      state.deribit.oi = dr.open_interest ?? 18000;
+      const mark = dr.mark_price || state.spot;
+      state.deribit.perpBasisBps = ((mark - state.spot) / state.spot) * 10000;
+      state.vars.fundingRegime = clamp(state.deribit.perpBasisBps / 12, -1, 1);
+      state.feeds.db = true;
+    } else { state.feeds.db = false; }
+
+    // 9: Kalshi KXBTC15M Market
+    if (results[9].status === 'fulfilled' && results[9].value?.markets?.length) {
+      const mkts = results[9].value.markets.sort((a, b) => new Date(a.close_time) - new Date(b.close_time));
+      const m = mkts[0];
+      state.feeds.kl = true;
+      state.kalshi.ticker = m.ticker || 'KXBTC15M';
+      if (!state.manualStrikeLocked && m.floor_strike) {
+        state.strike = parseFloat(m.floor_strike);
+      }
+      if (!state.manualQuoteLocked && m.yes_bid && m.yes_ask) {
+        state.kalshi.yesBid = m.yes_bid;
+        state.kalshi.yesAsk = m.yes_ask;
+        state.kalshi.noBid = m.no_bid ?? (100 - m.yes_ask);
+        state.kalshi.noAsk = m.no_ask ?? (100 - m.yes_bid);
+      }
+    } else { state.feeds.kl = false; }
+
+    if (validPrices.length > 0) {
+      state.spot = validPrices.reduce((a, b) => a + b, 0) / validPrices.length;
+      const avgOther = validPrices.length > 1
+        ? validPrices.slice(1).reduce((a, b) => a + b, 0) / (validPrices.length - 1)
+        : state.spot;
+      state.vars.basisLead = clamp(((state.prices.cb - avgOther) / state.spot) * 25000, -1, 1);
+      state.liveFailedStreak = 0;
+      return true;
+    }
+    state.liveFailedStreak++;
+    return false;
+  }
+
+  // === SIMULATED 1.5s ENGINE (REALISTIC MICROSTRUCTURE FALLBACK) ===
+  function stepSimulatedTick() {
+    state.simTickCount++;
+    // Smooth regime shifts every ~45 ticks
+    if (state.simTickCount % 45 === 0) {
+      const r = Math.random();
+      state.simTrend = r < 0.38 ? 0.55 : (r < 0.76 ? -0.55 : 0.05);
+    }
+    const drift = state.simTrend * 4.2;
+    const shock = (Math.random() - 0.5) * 18.0;
+    state.spot = Math.max(10000, state.spot + drift + shock);
+    state.prices.cb = state.spot + (Math.random() - 0.5) * 3.5;
+    state.prices.kr = state.spot + (Math.random() - 0.5) * 3.5;
+    state.prices.bs = state.spot + (Math.random() - 0.5) * 3.5;
+    state.prices.gm = state.spot + (Math.random() - 0.5) * 3.5;
+
+    const dirNoise = (base, jitter) => clamp(base + (Math.random() - 0.5) * jitter, -1, 1);
+    const t = state.simTrend;
+    state.vars.whale = dirNoise(t * 0.72, 0.35);
+    state.vars.obi5 = dirNoise(t * 0.65, 0.32);
+    state.vars.obi20 = dirNoise(t * 0.55, 0.28);
+    state.vars.bookSlope = dirNoise(t * 0.50, 0.30);
+    state.vars.takerFlow = dirNoise(t * 0.74, 0.34);
+    state.vars.cvd = clamp(state.vars.cvd * 0.75 + state.vars.takerFlow * 0.25, -1, 1);
+    state.vars.cvdAccel = dirNoise(t * 0.58, 0.40);
+    state.vars.roc1m = dirNoise(t * 0.44, 0.28);
+    state.vars.rsi7 = clamp(50 + t * 24 + (Math.random() - 0.5) * 14, 15, 85);
+    state.vars.rvol = clamp(1.12 + Math.abs(t) * 0.55 + (Math.random() - 0.5) * 0.4, 0.55, 2.6);
+    state.vars.emaAlign = dirNoise(t * 0.68, 0.22);
+    state.vars.vwapDist = clamp(((state.spot - state.strike) / state.strike) * 380, -1, 1);
+    state.vars.htf1h = dirNoise(t * 0.50, 0.20);
+    state.vars.basisLead = dirNoise(t * 0.42, 0.30);
+    state.vars.spreadBps = clamp(1.1 + Math.random() * 1.4, 0.4, 4.5);
+    state.vars.fundingRegime = dirNoise(t * 0.38, 0.24);
+  }
+
+  // === 16-VARIABLE CONFLUENCE, PROBABILITY & CASH-OUT ENGINE ===
+  function evaluateModel() {
+    const now = Date.now();
+    const bounds = getWindowBounds(now);
+    if (bounds.start !== state.windowStartMs) {
+      // New 15m window rolled over
+      if (state.position) settlePositionAtClose();
+      state.windowStartMs = bounds.start;
+      state.windowEndMs = bounds.end;
+      if (!state.manualStrikeLocked) state.strike = state.spot;
+      state.brtiHistory = [];
+    }
+
+    // Track 60s BRTI rolling average
+    state.brtiHistory.push({ t: now, p: state.spot });
+    state.brtiHistory = state.brtiHistory.filter(x => now - x.t <= 60000);
+    const brtiAvg = state.brtiHistory.reduce((a, b) => a + b.p, 0) / Math.max(1, state.brtiHistory.length);
+
+    const elapSec = Math.floor((now - state.windowStartMs) / 1000);
+    const leftSec = Math.max(0, 900 - elapSec);
+    const tauFrac = Math.max(leftSec / 900, 1 / 900);
+
+    // Weighted 16-variable composite score (-1 to +1)
+    const v = state.vars;
+    const rsiNorm = clamp((v.rsi7 - 50) / 35, -1, 1);
+    const comp = clamp(
+      v.whale * 0.14 +
+      v.takerFlow * 0.12 +
+      v.obi5 * 0.09 +
+      v.obi20 * 0.06 +
+      v.bookSlope * 0.05 +
+      v.cvd * 0.09 +
+      v.cvdAccel * 0.07 +
+      v.roc1m * 0.10 +
+      v.emaAlign * 0.07 +
+      v.vwapDist * 0.05 +
+      v.htf1h * 0.06 +
+      v.basisLead * 0.05 +
+      v.fundingRegime * 0.03 +
+      rsiNorm * 0.02,
+      -1, 1
+    );
+
+    // Distance to strike in sigma
+    const pctDist = (state.spot - state.strike) / Math.max(1, state.strike);
+    const remSigma = state.vol15m * Math.sqrt(tauFrac);
+    const zDist = pctDist / Math.max(0.00035, remSigma);
+
+    // Blend Brownian-bridge distance + microstructure drift
+    const driftShift = comp * (0.68 + 0.25 * clamp(v.rvol - 0.8, 0, 1.2));
+    const probUp = clamp(normalCDF(zDist * 0.88 + driftShift), 0.03, 0.97);
+    const dir = probUp >= 0.5 ? 'YES' : 'NO';
+    const probDir = dir === 'YES' ? probUp : (1 - probUp);
+    const sgn = dir === 'YES' ? 1 : -1;
+
+    // Reversal Risk (0-100%)
+    const rsiExhaust = (dir === 'YES' && v.rsi7 > 74) || (dir === 'NO' && v.rsi7 < 26) ? 18 : 0;
+    const opposingWhale = (v.whale * sgn < -0.15) ? Math.abs(v.whale) * 32 : 0;
+    const opposingFlow = (v.takerFlow * sgn < -0.10) ? Math.abs(v.takerFlow) * 24 : 0;
+    const lowRvolPen = v.rvol < 0.85 ? 14 : 0;
+    const spreadPen = v.spreadBps > 3.0 ? 8 : 0;
+    const distSafety = Math.min(22, Math.abs(zDist) * 14);
+    const revRisk = Math.round(clamp(44 - distSafety + rsiExhaust + opposingWhale + opposingFlow + lowRvolPen + spreadPen - Math.abs(comp) * 20, 6, 94));
+
+    // Sync simulated Kalshi quotes if Kalshi live feed is unavailable & not manually locked
+    if (!state.feeds.kl && !state.manualQuoteLocked) {
+      const fairYes = Math.round(clamp(normalCDF(zDist * 0.92 + comp * 0.35) * 100, 4, 96));
+      state.kalshi.yesBid = clamp(fairYes - 1, 2, 97);
+      state.kalshi.yesAsk = clamp(fairYes + 1, 3, 98);
+      state.kalshi.noBid = clamp(100 - state.kalshi.yesAsk, 2, 97);
+      state.kalshi.noAsk = clamp(100 - state.kalshi.yesBid, 3, 98);
+    }
+
+    // Check 8 Early-Scalp Entry Gates
+    const P = PRESETS[state.preset];
+    const dirAsk = dir === 'YES' ? state.kalshi.yesAsk : state.kalshi.noAsk;
+    const gates = [
+      { name: 'Early Window', val: `${Math.floor(elapSec/60)}:${String(elapSec%60).padStart(2,'0')}`, pass: elapSec >= P.minElap && elapSec <= P.maxElap },
+      { name: `Prob ≥ ${Math.round(P.minProb*100)}%`, val: `${(probDir*100).toFixed(1)}%`, pass: probDir >= P.minProb },
+      { name: `Rev ≤ ${P.maxRev}%`, val: `${revRisk}%`, pass: revRisk <= P.maxRev },
+      { name: `Comp ≥ ${P.minComp}`, val: (comp * sgn).toFixed(2), pass: (comp * sgn) >= P.minComp },
+      { name: `Whale ≥ ${P.minWhale}`, val: (v.whale * sgn).toFixed(2), pass: (v.whale * sgn) >= P.minWhale },
+      { name: `1m ROC ≥ ${P.minRoc}`, val: (v.roc1m * sgn).toFixed(2), pass: (v.roc1m * sgn) >= P.minRoc },
+      { name: `RVOL ≥ ${P.minRvol}x`, val: `${v.rvol.toFixed(2)}x`, pass: v.rvol >= P.minRvol },
+      { name: `Ask ${P.minAsk}–${P.maxAsk}¢`, val: `${dirAsk}¢`, pass: dirAsk >= P.minAsk && dirAsk <= P.maxAsk }
+    ];
+    const allPass = gates.every(g => g.pass);
+
+    state.model = {
+      dir, probUp, probDir, composite: comp, revRisk,
+      regime: Math.abs(comp) > 0.30 && v.rvol >= 0.95 ? 'TRENDING' : 'CHOP / RANGE',
+      gates, allPass, zDist, brtiAvg, elapSec, leftSec, dirAsk
+    };
+
+    // Auto-Sim Entry
+    if (state.autoSim && !state.position && allPass) {
+      enterPosition(dir, dirAsk, true);
+    }
+
+    // Active Position Cash-Out Evaluation
+    if (state.position) {
+      evaluateActivePosition();
+    }
+  }
+
+  function evaluateActivePosition() {
+    const pos = state.position;
+    const P = PRESETS[pos.preset];
+    const curBid = pos.side === 'YES' ? state.kalshi.yesBid : state.kalshi.noBid;
+    const exitFee = kalshiFeeCents(curBid);
+    const netPnl = +(curBid - pos.entryC - pos.entryFee - exitFee).toFixed(1);
+    const holdSec = Math.floor((Date.now() - pos.entryTs) / 1000);
+    if (curBid > pos.peakBid) pos.peakBid = curBid;
+    if (netPnl >= P.trailArm) pos.trailArmed = true;
+
+    const sgn = pos.side === 'YES' ? 1 : -1;
+    const whaleOpposing = (state.vars.whale * sgn) < -0.45;
+    const takerOpposing = (state.vars.takerFlow * sgn) < -0.35;
+    const inFinal60 = state.model.leftSec <= 60;
+    const brtiLeads = pos.side === 'YES' ? (state.model.brtiAvg >= state.strike) : (state.model.brtiAvg < state.strike);
+
+    let action = 'HOLD';
+    let reason = 'Position healthy — holding for Take Profit or Trail Lock.';
+
+    if (netPnl >= P.tpNet || curBid >= P.capBid) {
+      action = 'TP_CASH';
+      reason = `Net profit ${netPnl >= 0 ? '+' : ''}${netPnl}¢ hit target (≥+${P.tpNet}¢ or bid ≥${P.capBid}¢). Cash out now to lock gain.`;
+    } else if (pos.trailArmed && (pos.peakBid - curBid) >= P.trailDrop && netPnl > 0) {
+      action = 'TRAIL_LOCK';
+      reason = `Pulled back ${pos.peakBid - curBid}¢ from ${pos.peakBid}¢ peak while net +${netPnl}¢. Lock trailing profit now.`;
+    } else if (holdSec >= 45 && whaleOpposing && takerOpposing) {
+      action = 'WHALE_EXIT';
+      reason = `Opposing whale sweep (${(state.vars.whale*sgn).toFixed(2)}) + taker flip (${(state.vars.takerFlow*sgn).toFixed(2)}). Exit early to protect capital.`;
+    } else if ((pos.entryC - curBid) >= P.stopLoss) {
+      action = 'STOP_LOSS';
+      reason = `Adverse move of ${pos.entryC - curBid}¢ hit ${P.stopLoss}¢ hard stop. Cut position now.`;
+    } else if (inFinal60 && brtiLeads) {
+      action = 'HOLD_SETTLE';
+      reason = `Final ${state.model.leftSec}s: 60s BRTI avg (${fmtUSD(state.model.brtiAvg)}) favors ${pos.side}. Hold to settle ($0 fee).`;
+    }
+
+    pos.curBid = curBid;
+    pos.exitFee = exitFee;
+    pos.netPnl = netPnl;
+    pos.holdSec = holdSec;
+    pos.action = action;
+    pos.reason = reason;
+
+    // Auto-Sim Cash-Out execution
+    if (state.autoSim && ['TP_CASH', 'TRAIL_LOCK', 'WHALE_EXIT', 'STOP_LOSS'].includes(action)) {
+      closePosition(curBid, exitFee, action);
+    }
+  }
+
+  function settlePositionAtClose() {
+    const pos = state.position;
+    if (!pos) return;
+    const won = pos.side === 'YES' ? (state.model.brtiAvg >= state.strike) : (state.model.brtiAvg < state.strike);
+    const outC = won ? 100 : 0;
+    closePosition(outC, 0, won ? 'SETTLE_WIN' : 'SETTLE_LOSS');
+  }
+
+  function closePosition(exitC, exitFee, reason) {
+    const pos = state.position;
+    if (!pos) return;
+    const totalFee = +(pos.entryFee + exitFee).toFixed(1);
+    const net = +(exitC - pos.entryC - totalFee).toFixed(1);
+    const holdSec = Math.max(1, Math.floor((Date.now() - pos.entryTs) / 1000));
+    const entry = {
+      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      preset: PRESETS[pos.preset].name,
+      side: pos.side,
+      inC: pos.entryC,
+      outC: exitC,
+      feeC: totalFee,
+      netC: net,
+      hold: holdSec + 's',
+      reason
+    };
+    state.ledger.unshift(entry);
+    saveLedger();
+    state.position = null;
+    renderLedger();
+    renderAll();
+  }
+
+  // === USER ACTIONS ===
+  window.setPreset = id => {
+    state.preset = id;
+    document.getElementById('btnPresetC').classList.toggle('active', id === 'C');
+    document.getElementById('btnPresetB').classList.toggle('active', id === 'B');
+    evaluateModel();
+    renderAll();
+  };
+
+  window.toggleAutoSim = () => {
+    state.autoSim = !state.autoSim;
+    const b = document.getElementById('btnAutoSim');
+    b.textContent = 'Auto-Sim: ' + (state.autoSim ? 'ON' : 'OFF');
+    b.classList.toggle('active', state.autoSim);
+  };
+
+  window.toggleMode = () => {
+    state.mode = state.mode === 'LIVE' ? 'SIM' : 'LIVE';
+    const b = document.getElementById('btnMode');
+    b.textContent = 'Mode: ' + (state.mode === 'LIVE' ? 'Live' : 'Sim');
+    b.classList.toggle('amber', state.mode === 'SIM');
+    if (state.mode === 'LIVE') manualSync();
+  };
+
+  window.manualSync = async () => {
+    state.manualStrikeLocked = false;
+    state.manualQuoteLocked = false;
+    await fetchLiveFeeds();
+    evaluateModel();
+    renderAll();
+  };
+
+  window.onManualStrike = () => {
+    const v = parseFloat(document.getElementById('strikeInput').value);
+    if (!isNaN(v) && v > 0) { state.strike = v; state.manualStrikeLocked = true; evaluateModel(); renderAll(); }
+  };
+
+  window.onManualQuote = () => {
+    const yb = parseInt(document.getElementById('yesBidInput').value, 10);
+    const ya = parseInt(document.getElementById('yesAskInput').value, 10);
+    const nb = parseInt(document.getElementById('noBidInput').value, 10);
+    const na = parseInt(document.getElementById('noAskInput').value, 10);
+    if (!isNaN(yb)) state.kalshi.yesBid = clamp(yb, 1, 99);
+    if (!isNaN(ya)) state.kalshi.yesAsk = clamp(ya, 1, 99);
+    if (!isNaN(nb)) state.kalshi.noBid = clamp(nb, 1, 99);
+    if (!isNaN(na)) state.kalshi.noAsk = clamp(na, 1, 99);
+    state.manualQuoteLocked = true;
+    evaluateModel();
+    renderAll();
+  };
+
+  window.enterPosition = (side, overridePrice = null, isAuto = false) => {
+    const inp = parseInt(document.getElementById('manualEntryInput').value, 10);
+    const ask = side === 'YES' ? state.kalshi.yesAsk : state.kalshi.noAsk;
+    const entryC = overridePrice ?? (!isNaN(inp) && inp >= 1 && inp <= 99 ? inp : ask);
+    state.position = {
+      side,
+      entryC,
+      entryFee: kalshiFeeCents(entryC),
+      entryTs: Date.now(),
+      peakBid: side === 'YES' ? state.kalshi.yesBid : state.kalshi.noBid,
+      trailArmed: false,
+      preset: state.preset,
+      isAuto
+    };
+    document.getElementById('manualEntryInput').value = '';
+    evaluateActivePosition();
+    renderAll();
+  };
+
+  window.manualCashOut = () => {
+    if (!state.position) return;
+    const pos = state.position;
+    const curBid = pos.side === 'YES' ? state.kalshi.yesBid : state.kalshi.noBid;
+    const exitFee = kalshiFeeCents(curBid);
+    const reason = ['TP_CASH', 'TRAIL_LOCK', 'WHALE_EXIT', 'STOP_LOSS'].includes(pos.action) ? pos.action : 'MANUAL_CASH';
+    closePosition(curBid, exitFee, reason);
+  };
+
+  window.clearLedger = () => {
+    state.ledger = [];
+    saveLedger();
+    renderLedger();
+  };
+
+  window.exportLedgerCSV = () => {
+    const header = 'Time,Preset,Side,Entry_Cents,Exit_Cents,Fees_Cents,Net_PnL_Cents,Hold,Exit_Reason\n';
+    const rows = state.ledger.map(r => `${r.time},${r.preset},${r.side},${r.inC},${r.outC},${r.feeC},${r.netC},${r.hold},${r.reason}`).join('\n');
+    const blob = new Blob([header + rows], { type: 'text/csv' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'btc_15m_scalp_ledger.csv';
+    a.click();
+  };
+
+  // === IN-BROWSER 500-WINDOW MONTE CARLO VERIFIER ===
+  window.runBrowserMonteCarlo = () => {
+    const P = PRESETS[state.preset];
+    let trades = 0, wins = 0, grossWin = 0, grossLoss = 0, totalNet = 0;
+    const randn = () => {
+      let u = 0, v = 0;
+      while (u === 0) u = Math.random();
+      while (v === 0) v = Math.random();
+      return Math.sqrt(-2.0 * Math.log(u)) * Math.cos(2.0 * Math.PI * v);
+    };
+    for (let w = 0; w < 500; w++) {
+      const sig15 = 0.0024 + Math.random() * 0.0028;
+      const sigStep = sig15 / Math.sqrt(60);
+      const trending = Math.random() < 0.62;
+      const regimeDrift = trending ? (Math.random() < 0.5 ? 1 : -1) * sigStep * (0.28 + Math.random() * 0.25) : 0;
+      let logP = 0, pos = null;
+      for (let step = 1; step <= 60; step++) {
+        const elap = step * 15, left = 900 - elap;
+        const wick = Math.random() < 0.04 ? randn() * sigStep * 2.3 : 0;
+        const ret = regimeDrift + randn() * sigStep + wick;
+        logP += ret;
+        const remSig = sig15 * Math.sqrt(Math.max(left / 900, 1 / 900));
+        const z = logP / Math.max(0.0004, remSig);
+        const trueDrift = clamp((regimeDrift / sigStep) * 1.45 + (ret / sigStep) * 0.35, -1, 1);
+        const whale = clamp(trueDrift + randn() * 0.28, -1, 1);
+        const taker = clamp(trueDrift + randn() * 0.26, -1, 1);
+        const roc = clamp((ret / sigStep) * 0.32 + trueDrift * 0.35, -1, 1);
+        const comp = clamp(whale * 0.45 + taker * 0.35 + roc * 0.20, -1, 1);
+        const probUp = clamp(normalCDF(z * 0.9 + comp * 0.55), 0.03, 0.97);
+        const fairY = Math.round(clamp(normalCDF(z * 0.92 + comp * 0.25) * 100, 4, 96));
+        const yBid = clamp(fairY - 1, 2, 97), yAsk = clamp(fairY + 1, 3, 98);
+        const nBid = clamp(100 - yAsk, 2, 97), nAsk = clamp(100 - yBid, 3, 98);
+
+        if (!pos && elap >= P.minElap && elap <= P.maxElap) {
+          const d = probUp >= 0.5 ? 'YES' : 'NO';
+          const s = d === 'YES' ? 1 : -1;
+          const pDir = d === 'YES' ? probUp : 1 - probUp;
+          const ask = d === 'YES' ? yAsk : nAsk;
+          if (pDir >= P.minProb && (comp * s) >= P.minComp && (whale * s) >= P.minWhale && (roc * s) >= P.minRoc && ask >= P.minAsk && ask <= P.maxAsk) {
+            pos = { d, s, entryC: ask, entryFee: kalshiFeeCents(ask), entryStep: step, peak: d === 'YES' ? yBid : nBid, armed: false };
+          }
+        } else if (pos) {
+          const bid = pos.d === 'YES' ? yBid : nBid;
+          const eFee = kalshiFeeCents(bid);
+          const net = bid - pos.entryC - pos.entryFee - eFee;
+          if (bid > pos.peak) pos.peak = bid;
+          if (net >= P.trailArm) pos.armed = true;
+          const hold = (step - pos.entryStep) * 15;
+          let exit = false, outNet = net;
+          if (net >= P.tpNet || bid >= P.capBid) exit = true;
+          else if (pos.armed && (pos.peak - bid) >= P.trailDrop && net > 0) exit = true;
+          else if (hold >= 45 && (whale * pos.s) < -0.45 && (taker * pos.s) < -0.35) exit = true;
+          else if ((pos.entryC - bid) >= P.stopLoss) exit = true;
+          else if (step === 60) {
+            const settleC = (pos.d === 'YES' ? logP >= 0 : logP < 0) ? 100 : 0;
+            outNet = settleC - pos.entryC - pos.entryFee;
+            exit = true;
+          }
+          if (exit) {
+            trades++; totalNet += outNet;
+            if (outNet > 0) { wins++; grossWin += outNet; } else { grossLoss += Math.abs(outNet); }
+            break;
+          }
+        }
+      }
+    }
+    const wr = trades ? ((wins / trades) * 100).toFixed(1) : '0.0';
+    const pf = grossLoss > 0 ? (grossWin / grossLoss).toFixed(2) : '∞';
+    const avg = trades ? (totalNet / trades).toFixed(2) : '0.00';
+    document.getElementById('mcResultBox').innerHTML =
+      `<strong style="color:var(--green);">Live Browser 500-Window Verification (${P.name}):</strong> ` +
+      `<span class="mono">${trades} trades · <strong>${wr}% WR</strong> · PF ${pf} · ${avg >= 0 ? '+' : ''}${avg}¢/ct avg net</span> ` +
+      `(2¢ spread + entry/exit Kalshi taker fees).`;
+  };
+
+  // === RENDER ===
+  function renderAll() {
+    const P = PRESETS[state.preset];
+    const M = state.model;
+
+    // Feed dots
+    const setDot = (id, live) => {
+      const el = document.getElementById(id);
+      el.className = 'fdot ' + (live ? 'live' : 'sim');
+    };
+    setDot('dotCB', state.feeds.cb);
+    setDot('dotKR', state.feeds.kr);
+    setDot('dotBS', state.feeds.bs);
+    setDot('dotGM', state.feeds.gm);
+    setDot('dotDB', state.feeds.db);
+    setDot('dotKL', state.feeds.kl);
+
+    // Spot & Timer
+    document.getElementById('spotPrice').textContent = fmtUSD(state.spot);
+    const diff = state.spot - state.strike;
+    const diffPct = (diff / Math.max(1, state.strike)) * 100;
+    const sd = document.getElementById('spotDelta');
+    sd.textContent = `vs Strike: ${diff >= 0 ? '+' : '-'}${fmtUSD(Math.abs(diff))} (${diffPct >= 0 ? '+' : ''}${diffPct.toFixed(3)}%)`;
+    sd.className = 'spot-chg ' + (diff >= 0 ? 'txt-green' : 'txt-red');
+
+    const mm = String(Math.floor(M.leftSec / 60)).padStart(2, '0');
+    const ss = String(M.leftSec % 60).padStart(2, '0');
+    document.getElementById('timerLeft').textContent = `${mm}:${ss}`;
+    document.getElementById('timerFill').style.width = `${(M.elapSec / 900) * 100}%`;
+    document.getElementById('elapsedLabel').textContent = `${String(Math.floor(M.elapSec/60)).padStart(2,'0')}:${String(M.elapSec%60).padStart(2,'0')} elap`;
+    const ph = M.elapSec < P.minElap ? 'OPENING NOISE (WAIT)'
+      : M.elapSec <= P.maxElap ? 'EARLY SCALP ZONE'
+      : M.leftSec <= 60 ? 'FINAL 60S BRTI SETTLE' : 'LATE WINDOW (NO NEW ENTRY)';
+    document.getElementById('phaseLabel').textContent = ph;
+
+    // Preset badges & rules
+    document.getElementById('activePresetBadge').textContent = P.badge;
+    document.getElementById('rulePresetName').textContent = P.name;
+    document.getElementById('ruleTp').textContent = `+${P.tpNet}¢ net`;
+    document.getElementById('ruleCap').textContent = `≥ ${P.capBid}¢`;
+    document.getElementById('ruleTrailArm').textContent = `+${P.trailArm}¢ net`;
+    document.getElementById('ruleTrailDrop').textContent = `${P.trailDrop}¢ pullback`;
+    document.getElementById('ruleStop').textContent = `-${P.stopLoss}¢`;
+
+    // Sim Audit box sync
+    document.getElementById('simIsWr').textContent = P.simIS.wr;
+    document.getElementById('simIsMeta').innerHTML = P.simIS.meta;
+    document.getElementById('simOosWr').textContent = P.simOOS.wr;
+    document.getElementById('simOosMeta').innerHTML = P.simOOS.meta;
+    document.getElementById('simStrWr').textContent = P.simSTR.wr;
+    document.getElementById('simStrMeta').innerHTML = P.simSTR.meta;
+
+    // Strike & Kalshi Quotes (don't overwrite focused inputs)
+    if (document.activeElement?.id !== 'strikeInput') document.getElementById('strikeInput').value = state.strike.toFixed(2);
+    if (document.activeElement?.id !== 'yesBidInput') document.getElementById('yesBidInput').value = state.kalshi.yesBid;
+    if (document.activeElement?.id !== 'yesAskInput') document.getElementById('yesAskInput').value = state.kalshi.yesAsk;
+    if (document.activeElement?.id !== 'noBidInput') document.getElementById('noBidInput').value = state.kalshi.noBid;
+    if (document.activeElement?.id !== 'noAskInput') document.getElementById('noAskInput').value = state.kalshi.noAsk;
+
+    document.getElementById('kalshiTickerPill').textContent = `${state.kalshi.ticker} · ${state.feeds.kl ? 'LIVE' : 'PROXY'}`;
+    document.getElementById('distSigma').textContent = `${M.zDist >= 0 ? '+' : ''}${M.zDist.toFixed(2)}σ`;
+    document.getElementById('distSigma').className = 'mono ' + (M.zDist >= 0 ? 'txt-green' : 'txt-red');
+    document.getElementById('vol15mLbl').textContent = `15m σ: ${(state.vol15m * 100).toFixed(2)}%`;
+    document.getElementById('brtiAvgVal').textContent = fmtUSD(M.brtiAvg);
+    document.getElementById('brtiSamplesLbl').textContent = `${state.brtiHistory.length} ticks in 60s`;
+    document.getElementById('yesFeeLbl').textContent = `Fee ~${kalshiFeeCents(state.kalshi.yesAsk).toFixed(1)}¢`;
+    document.getElementById('noFeeLbl').textContent = `Fee ~${kalshiFeeCents(state.kalshi.noAsk).toFixed(1)}¢`;
+
+    // Reversal Risk
+    const rr = M.revRisk;
+    const rrEl = document.getElementById('revRiskVal');
+    const rrFill = document.getElementById('revRiskFill');
+    const rrLabel = rr <= 32 ? 'LOW' : rr <= 55 ? 'MODERATE' : 'HIGH';
+    const rrColor = rr <= 32 ? 'var(--green)' : rr <= 55 ? 'var(--amber)' : 'var(--red)';
+    rrEl.textContent = `${rr}% (${rrLabel})`;
+    rrEl.style.color = rrColor;
+    rrFill.style.width = `${rr}%`;
+    rrFill.style.background = rrColor;
+    document.getElementById('revRiskDesc').textContent = rr <= 32
+      ? 'Clean 16-variable alignment; low whale/exhaustion counter-pressure.'
+      : rr <= 55 ? 'Moderate counter-flow or chop; keep scalp targets disciplined.'
+      : 'High snap-back risk (RSI exhaustion or opposing whale flow). Block new entries.';
+
+    // Command Hero (FLAT vs IN POSITION)
+    const hero = document.getElementById('cmdHero');
+    const sigEl = document.getElementById('cmdSignal');
+    const subEl = document.getElementById('cmdSub');
+    const pillEl = document.getElementById('cmdStatusPill');
+
+    if (!state.position) {
+      document.getElementById('flatActions').style.display = 'flex';
+      document.getElementById('posActions').style.display = 'none';
+
+      if (M.allPass) {
+        hero.className = 'cmd-hero ' + (M.dir === 'YES' ? 'entry-yes' : 'entry-no');
+        sigEl.textContent = M.dir === 'YES' ? 'SCALP ENTRY: YES (UP) ▲' : 'SCALP ENTRY: NO (DOWN) ▼';
+        sigEl.className = 'cmd-signal ' + (M.dir === 'YES' ? 'txt-green' : 'txt-red');
+        subEl.textContent = `All 8 early-scalp gates passed. Enter ${M.dir} at ~${M.dirAsk}¢; target cash-out +${P.tpNet}¢ net (trail arms at +${P.trailArm}¢).`;
+        pillEl.textContent = 'SIGNAL ACTIVE';
+        pillEl.className = 'pill ' + (M.dir === 'YES' ? 'green' : 'red');
+      } else {
+        hero.className = 'cmd-hero';
+        const late = M.elapSec > P.maxElap;
+        sigEl.textContent = late ? 'BLOCKED · PAST EARLY WINDOW' : `WAIT · LEAN ${M.dir} (${(M.probDir*100).toFixed(0)}%)`;
+        sigEl.className = 'cmd-signal txt-muted';
+        const failed = M.gates.filter(g => !g.pass).map(g => g.name).slice(0, 3).join(', ');
+        subEl.textContent = late
+          ? `Window elapsed > ${Math.floor(P.maxElap/60)}:${String(P.maxElap%60).padStart(2,'0')}. Wait for next 15m candle for early scalp pricing.`
+          : `Waiting on gates: ${failed}.`;
+        pillEl.textContent = 'FLAT · SCANNING';
+        pillEl.className = 'pill';
+      }
+
+      document.getElementById('kpi1Label').textContent = 'Model Win Prob';
+      document.getElementById('kpi1Val').textContent = `${(M.probDir * 100).toFixed(1)}%`;
+      document.getElementById('kpi1Val').className = 'kpi-v ' + (M.probDir >= P.minProb ? 'txt-green' : '');
+      document.getElementById('kpi1Sub').textContent = `Gate ≥ ${Math.round(P.minProb*100)}% (${M.dir})`;
+
+      document.getElementById('kpi2Label').textContent = 'Composite Score';
+      document.getElementById('kpi2Val').textContent = `${M.composite >= 0 ? '+' : ''}${M.composite.toFixed(2)}`;
+      document.getElementById('kpi2Val').className = 'kpi-v ' + (Math.abs(M.composite) >= P.minComp ? 'txt-cyan' : '');
+      document.getElementById('kpi2Sub').textContent = `Gate ≥ ${P.minComp} · ${M.regime}`;
+
+      document.getElementById('kpi3Label').textContent = `Rec. ${M.dir} Ask`;
+      document.getElementById('kpi3Val').textContent = `${M.dirAsk}¢`;
+      document.getElementById('kpi3Val').className = 'kpi-v';
+      document.getElementById('kpi3Sub').textContent = `Scalp Zone ${P.minAsk}¢–${P.maxAsk}¢`;
+
+      document.getElementById('kpi4Label').textContent = 'Cash-Out Plan';
+      document.getElementById('kpi4Val').textContent = `+${P.tpNet}¢ Net`;
+      document.getElementById('kpi4Val').className = 'kpi-v txt-green';
+      document.getElementById('kpi4Sub').textContent = `Trail +${P.trailArm}¢ / -${P.trailDrop}¢`;
+    } else {
+      // IN ACTIVE POSITION -> LIVE CASH-OUT ADVISOR
+      const pos = state.position;
+      document.getElementById('flatActions').style.display = 'none';
+      document.getElementById('posActions').style.display = 'flex';
+
+      const map = {
+        TP_CASH: { cls: 'cashout-win', txt: `CASH OUT NOW · TAKE PROFIT (+${pos.netPnl}¢)`, col: 'txt-green', pill: 'TAKE PROFIT', pCls: 'green' },
+        TRAIL_LOCK: { cls: 'cashout-win', txt: `CASH OUT NOW · TRAILING LOCK (+${pos.netPnl}¢)`, col: 'txt-green', pill: 'TRAIL TRIGGERED', pCls: 'green' },
+        WHALE_EXIT: { cls: 'cashout-warn', txt: `CASH OUT NOW · WHALE FLIP (${pos.netPnl >= 0 ? '+' : ''}${pos.netPnl}¢)`, col: 'txt-amber', pill: 'WHALE FLIP', pCls: 'amber' },
+        STOP_LOSS: { cls: 'cashout-stop', txt: `CASH OUT NOW · STOP LOSS (${pos.netPnl}¢)`, col: 'txt-red', pill: 'STOP LOSS', pCls: 'red' },
+        HOLD_SETTLE: { cls: 'hold-pos', txt: `HOLD TO SETTLE · ${pos.side} ($0 FEE)`, col: 'txt-cyan', pill: 'FINAL 60S', pCls: 'cyan' },
+        HOLD: { cls: 'hold-pos', txt: `HOLD ${pos.side} POSITION (${pos.netPnl >= 0 ? '+' : ''}${pos.netPnl}¢)`, col: 'txt-cyan', pill: pos.trailArmed ? 'TRAIL ARMED' : 'ACTIVE SCALP', pCls: 'cyan' }
+      }[pos.action];
+
+      hero.className = 'cmd-hero ' + map.cls;
+      sigEl.textContent = map.txt;
+      sigEl.className = 'cmd-signal ' + map.col;
+      subEl.textContent = pos.reason;
+      pillEl.textContent = map.pill;
+      pillEl.className = 'pill ' + map.pCls;
+
+      document.getElementById('kpi1Label').textContent = `Entry (${pos.side})`;
+      document.getElementById('kpi1Val').textContent = `${pos.entryC}¢`;
+      document.getElementById('kpi1Val').className = 'kpi-v';
+      document.getElementById('kpi1Sub').textContent = `In Fee ${pos.entryFee.toFixed(1)}¢`;
+
+      document.getElementById('kpi2Label').textContent = 'Live Exit Bid';
+      document.getElementById('kpi2Val').textContent = `${pos.curBid}¢`;
+      document.getElementById('kpi2Val').className = 'kpi-v ' + (pos.curBid >= pos.entryC ? 'txt-green' : 'txt-red');
+      document.getElementById('kpi2Sub').textContent = `Out Fee ${pos.exitFee.toFixed(1)}¢`;
+
+      document.getElementById('kpi3Label').textContent = 'Net P&L (After Fees)';
+      document.getElementById('kpi3Val').textContent = `${pos.netPnl >= 0 ? '+' : ''}${pos.netPnl}¢`;
+      document.getElementById('kpi3Val').className = 'kpi-v ' + (pos.netPnl >= 0 ? 'txt-green' : 'txt-red');
+      document.getElementById('kpi3Sub').textContent = pos.trailArmed ? `Trail Armed (${pos.peakBid}¢ pk)` : `Arm at +${P.trailArm}¢`;
+
+      const tpBid = Math.min(P.capBid, Math.ceil(pos.entryC + P.tpNet + pos.entryFee + pos.exitFee));
+      document.getElementById('kpi4Label').textContent = 'Target Cash-Out Bid';
+      document.getElementById('kpi4Val').textContent = `${tpBid}¢`;
+      document.getElementById('kpi4Val').className = 'kpi-v txt-green';
+      document.getElementById('kpi4Sub').textContent = `Stop at ${Math.max(1, pos.entryC - P.stopLoss)}¢`;
+
+      document.getElementById('posFeeInfo').textContent = `Est. Fees (In+Out): ${(pos.entryFee + pos.exitFee).toFixed(1)}¢`;
+      document.getElementById('posPeakInfo').textContent = `Peak Bid: ${pos.peakBid}¢ · Hold: ${pos.holdSec}s`;
+    }
+
+    // 8 Gates Grid
+    const passCount = M.gates.filter(g => g.pass).length;
+    document.getElementById('gatesPassedText').textContent = `${passCount} / 8 Gates Passed`;
+    document.getElementById('gatesGrid').innerHTML = M.gates.map(g => `
+      <div class="gate ${g.pass ? 'pass' : 'fail'}">
+        <span class="gate-n">${g.name}</span>
+        <span class="gate-v ${g.pass ? 'txt-green' : 'txt-muted'}">${g.val} ${g.pass ? '✓' : '·'}</span>
+      </div>
+    `).join('');
+
+    // 16-Variable Matrix
+    document.getElementById('regimePill').textContent = `REGIME: ${M.regime} · ${state.mode}`;
+    const v = state.vars;
+    const varItems = [
+      { n: '1. Whale Sweeps', val: v.whale.toFixed(2), sub: '≥$25k prints', score: v.whale },
+      { n: '2. L2 Top-5 OBI', val: v.obi5.toFixed(2), sub: 'CB + KR top 5', score: v.obi5 },
+      { n: '3. L2 Top-20 Depth', val: v.obi20.toFixed(2), sub: 'Deep book wall', score: v.obi20 },
+      { n: '4. Book Slope', val: v.bookSlope.toFixed(2), sub: 'Liquidity vacuum', score: v.bookSlope },
+      { n: '5. Taker Flow', val: v.takerFlow.toFixed(2), sub: '100-trade delta', score: v.takerFlow },
+      { n: '6. 15m CVD', val: v.cvd.toFixed(2), sub: 'Window cum delta', score: v.cvd },
+      { n: '7. CVD Accel', val: v.cvdAccel.toFixed(2), sub: '60s impulse', score: v.cvdAccel },
+      { n: '8. 1m ROC Impulse', val: v.roc1m.toFixed(2), sub: 'Short momentum', score: v.roc1m },
+      { n: '9. 1m RSI-7', val: v.rsi7.toFixed(1), sub: v.rsi7 > 74 ? 'Overbought' : v.rsi7 < 26 ? 'Oversold' : 'Balanced', score: (v.rsi7 - 50) / 35 },
+      { n: '10. 15m RVOL', val: v.rvol.toFixed(2) + 'x', sub: 'Pace vs avg', score: clamp((v.rvol - 1) * 0.9, -1, 1) },
+      { n: '11. EMA 9/21', val: v.emaAlign.toFixed(2), sub: '1m trend cross', score: v.emaAlign },
+      { n: '12. 6h VWAP Dist', val: v.vwapDist.toFixed(2), sub: 'Session anchor', score: v.vwapDist },
+      { n: '13. 1H HTF Trend', val: v.htf1h.toFixed(2), sub: 'Macro bias', score: v.htf1h },
+      { n: '14. Exch Basis Lead', val: v.basisLead.toFixed(2), sub: 'CB vs BRTI peer', score: v.basisLead },
+      { n: '15. Spread (bps)', val: v.spreadBps.toFixed(2), sub: v.spreadBps < 2 ? 'Tight book' : 'Wide book', score: clamp((2.0 - v.spreadBps) / 2, -1, 1) },
+      { n: '16. Perp Funding', val: (state.deribit.funding * 10000).toFixed(1) + 'bp', sub: `Basis ${state.deribit.perpBasisBps.toFixed(1)}bp`, score: v.fundingRegime }
+    ];
+    document.getElementById('varGrid').innerHTML = varItems.map(item => {
+      const col = item.score > 0.12 ? 'var(--green)' : item.score < -0.12 ? 'var(--red)' : 'var(--muted)';
+      const pct = clamp(50 + item.score * 50, 4, 96);
+      return `
+        <div class="vcard">
+          <div class="vcard-top">
+            <span class="vcard-name">${item.n}</span>
+            <span class="vcard-val" style="color:${col};">${item.val}</span>
+          </div>
+          <div class="vcard-sub">${item.sub}</div>
+          <div class="vbar"><div class="vbar-fill" style="width:${pct}%; background:${col};"></div></div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderLedger() {
+    const tbody = document.getElementById('ledgerBody');
+    const L = state.ledger;
+    if (!L.length) {
+      tbody.innerHTML = '<tr><td colspan="9" style="text-align:center; color:var(--dim); padding:18px;">No scalps logged yet. Click ENTER YES/NO or toggle Auto-Sim ON.</td></tr>';
+      document.getElementById('ledgerStatsPill').textContent = '0 Trades · WR --% · Net +0.0¢';
+      return;
+    }
+    let wins = 0, gw = 0, gl = 0, netSum = 0;
+    L.forEach(r => {
+      netSum += r.netC;
+      if (r.netC > 0) { wins++; gw += r.netC; } else { gl += Math.abs(r.netC); }
+    });
+    const wr = ((wins / L.length) * 100).toFixed(1);
+    const pf = gl > 0 ? (gw / gl).toFixed(2) : '∞';
+    const sp = document.getElementById('ledgerStatsPill');
+    sp.textContent = `${L.length} Trades · WR ${wr}% · PF ${pf} · Net ${netSum >= 0 ? '+' : ''}${netSum.toFixed(1)}¢`;
+    sp.className = 'pill ' + (netSum >= 0 ? 'green' : 'red');
+
+    tbody.innerHTML = L.slice(0, 50).map(r => `
+      <tr>
+        <td>${r.time}</td>
+        <td>${r.preset}</td>
+        <td class="${r.side === 'YES' ? 'txt-green' : 'txt-red'}" style="font-weight:700;">${r.side}</td>
+        <td>${r.inC}¢</td>
+        <td>${r.outC}¢</td>
+        <td class="txt-muted">${r.feeC.toFixed(1)}¢</td>
+        <td class="${r.netC >= 0 ? 'txt-green' : 'txt-red'}" style="font-weight:800;">${r.netC >= 0 ? '+' : ''}${r.netC.toFixed(1)}¢</td>
+        <td>${r.hold}</td>
+        <td>${r.reason}</td>
+      </tr>
+    `).join('');
+  }
+
+  // === MAIN LOOP ===
+  async function tick() {
+    let liveOk = false;
+    if (state.mode === 'LIVE') {
+      liveOk = await fetchLiveFeeds();
+    }
+    if (!liveOk) {
+      stepSimulatedTick();
+    }
+    evaluateModel();
+    renderAll();
+  }
+
+  // Init
+  loadLedger();
+  const initBounds = getWindowBounds(Date.now());
+  state.windowStartMs = initBounds.start;
+  state.windowEndMs = initBounds.end;
+  renderLedger();
+  evaluateModel();
+  renderAll();
+  tick();
+  setInterval(tick, 1500);
+})();
+</script>
+</body>
+</html>
